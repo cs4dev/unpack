@@ -66,7 +66,7 @@ All under `/api`, JSON. Everything but `/session` and `/health` needs the site p
 
 ## §6 Constraints
 - **Metrics (7):** completed orders, gross GMV, net GMV, voucher share, delivery time, hours online, out-of-stock rate.
-- **Kept:** question text, votes and comments for 30 days, then deleted. Spend records stay.
+- **Kept:** question text, votes and comments for 30 days, then deleted. Spend records stay. Traces that the owner made public stay until they are made private again; only questions the owner asked may be made public.
 - **Secrets** stay on the server and in GitHub's secret store, never in the repo or the browser.
 - **Evals:** 60 questions with known answers. To ship: right number 29 of 30, right explanation 11 of 12, refuses 10 of 10, asks back 7 of 8.
 - Accessible by keyboard, contrast 4.5:1, works at 390 and 1280 wide, light mode only.
@@ -102,8 +102,9 @@ Go API, Postgres, React with TypeScript, TanStack Query, Three.js (map page only
 - **AC-26** The selected district's label on the map offers "Zoom in", which fills the map with that district; "Zoom out" shows all districts again. Selecting another district while zoomed moves to it. Zooming changes no figure. [screen: map]
 - **AC-27** Zoomed in, the map is flat and shows OneMap streets, sharp down to street names, with the district's outline and its stores as pins. It can be panned and zoomed further. Pins that are close together group until zoomed in. Choosing a pin shows the store's name, orders and change, and the stores with the biggest change are labelled. The stores are also in a list that works by keyboard. If the streets fail to load, the outline and pins still work. [screen: map]
 - **AC-28** The zoomed map says that stores and their positions are made up. Store names come only from the generator's made-up names, with no known brand among them. [screen: map]
-- **AC-29** Every address first asks for the site password, and then opens the page asked for. A wrong password says so and lets the visitor try again; an eye button shows or hides what is typed. No data of Unpack can be read without the password, guesses are slowed down, and the password is never stored or logged. "Sign out" at the bottom of every page returns to the password. [screen: password, password-wrong]
+- **AC-29** Every address first asks for the site password, and then opens the page asked for. A wrong password says so and lets the visitor try again; an eye button shows or hides what is typed. No data of Unpack can be read without the password, except traces the owner made public (AC-31), guesses are slowed down, and the password is never stored or logged. "Sign out" at the bottom of every page returns to the password. [screen: password, password-wrong]
 - **AC-30** On phones, only the icon stands above the password form. [screen: password]
+- **AC-31** `langfuse.cs4dev.io` opens Langfuse behind its own login, without sign-up. A trace the owner made public opens by its link without login; every other one asks to sign in. Langfuse's data API cannot be reached from outside. [non-visual]
 
 
 ## §9 Glossary

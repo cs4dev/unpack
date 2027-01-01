@@ -20,7 +20,7 @@ import (
 	"unpack/internal/trace"
 )
 
-// fakeLangfuse keeps the scores it gets by id, and has traces to delete on two pages.
+// fakeLangfuse keeps the scores it gets by id, and has traces to delete on two pages, and a shared one.
 type fakeLangfuse struct {
 	down    bool
 	scores  map[string]map[string]any
@@ -43,9 +43,9 @@ func (f *fakeLangfuse) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.URL.Query().Get("toStartTime") == "":
 		w.WriteHeader(http.StatusBadRequest)
 	case r.URL.Query().Get("cursor") == "":
-		fmt.Fprint(w, `{"data":[{"traceId":"t1"},{"traceId":"t1"}],"meta":{"cursor":"more"}}`)
+		fmt.Fprint(w, `{"data":[{"traceId":"t1","public":false},{"traceId":"t1","public":false}],"meta":{"cursor":"more"}}`)
 	default:
-		fmt.Fprint(w, `{"data":[{"traceId":"t1"},{"traceId":"t2"}],"meta":{}}`)
+		fmt.Fprint(w, `{"data":[{"traceId":"t1","public":false},{"traceId":"shared","public":true},{"traceId":"t2","public":false}],"meta":{}}`)
 	}
 }
 

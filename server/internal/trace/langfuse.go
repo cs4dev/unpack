@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -24,18 +25,20 @@ func (l Langfuse) Score(ctx context.Context, id, trace string, yes bool, comment
 	return l.call(ctx, "POST", "scores", map[string]any{"id": id, "traceId": trace, "name": "right", "dataType": "BOOLEAN", "value": value, "comment": comment}, nil)
 }
 
-// DeleteBefore deletes the traces that began before a time, and returns how many. Langfuse does it
+// DeleteBefore deletes the traces that began before a time, and returns how many. Those the owner
+// made public in Langfuse stay, because their links are in use (SPEC §6). Langfuse does it
 // in the background, so the same ones can be found and deleted again for a while.
 func (l Langfuse) DeleteBefore(ctx context.Context, before time.Time) (int, error) {
 	seen := map[string]bool{}
 	for cursor := ""; ; {
-		ask := url.Values{"toStartTime": {before.UTC().Format(time.RFC3339)}, "fields": {"core"}, "limit": {"1000"}}
+		ask := url.Values{"toStartTime": {before.UTC().Format(time.RFC3339)}, "fields": {"core,basic"}, "limit": {"1000"}}
 		if cursor != "" {
 			ask.Set("cursor", cursor)
 		}
 		var page struct {
 			Data []struct {
 				TraceID string `json:"traceId"`
+				Public  *bool  `json:"public"`
 			} `json:"data"`
 			Meta struct {
 				Cursor string `json:"cursor"`
@@ -46,7 +49,10 @@ func (l Langfuse) DeleteBefore(ctx context.Context, before time.Time) (int, erro
 		}
 		var found []string
 		for _, o := range page.Data {
-			if !seen[o.TraceID] {
+			if o.Public == nil { // better to delete nothing than a shared trace
+				return 0, errors.New("delete old traces: Langfuse does not say which are public")
+			}
+			if !*o.Public && !seen[o.TraceID] {
 				seen[o.TraceID] = true
 				found = append(found, o.TraceID)
 			}
