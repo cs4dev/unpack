@@ -14,6 +14,7 @@ const bar = 'mx-auto flex w-[90%] max-w-[1100px] flex-wrap items-center gap-x-1 
 
 const widths = {
   narrow: 'w-[90%] max-w-[820px] lg:pt-14',
+  medium: 'w-[90%] max-w-[940px] lg:pt-14',
   normal: 'w-[90%] max-w-[1060px] lg:pt-14',
   wide: 'w-[90%] max-w-[1100px] lg:pt-14',
   map: 'w-[92%] max-w-[1160px]',
@@ -54,7 +55,7 @@ export function Layout({ title, width = 'normal', children }: { title: string; w
         <div className={`${bar} justify-between pt-3 pb-14`}>
           <p>
             <b className="mr-2.5 text-ink">Sample data</b>
-            Restaurants, shops and figures are fictional. Dates are relative to Mon 30 Nov 2026.
+            Restaurants, shops, notes and figures are fictional. Dates are relative to Mon 30 Nov 2026.
           </p>
           <SignOut />
         </div>

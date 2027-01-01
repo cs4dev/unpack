@@ -11,6 +11,7 @@ import (
 	"unpack/internal/ask"
 	"unpack/internal/plan"
 	"unpack/internal/sample"
+	"unpack/internal/why"
 )
 
 func allCases(t *testing.T) []testCase {
@@ -30,6 +31,13 @@ func allCases(t *testing.T) []testCase {
 func right(c testCase) outcome {
 	p := plan.Plan{Kind: plan.Lookup, Metric: c.Want.Metric, Service: c.Want.Service, District: c.Want.District, Dates: &plan.Range{From: c.Want.From, To: c.Want.To}}
 	r := &ask.Result{Kind: ask.Answered}
+	if c.Group == "why" {
+		found := &why.Reason{}
+		for _, s := range c.story.Sellers {
+			found.Sellers = append(found.Sellers, why.Seller{Name: s.Name, Cause: c.Causes[s.Name]})
+		}
+		return outcome{why: found, took: time.Hour, cost: 1e9}
+	}
 	switch c.Group {
 	case "refuse":
 		r.Kind, p = ask.Refused, plan.Plan{Kind: plan.Refuse, Reason: c.Reasons[0]}
@@ -97,6 +105,8 @@ func TestGradeFindsMistakes(t *testing.T) {
 		{"gave a figure", "refuse", func(o *outcome) { o.reply = &ask.Result{Kind: ask.Answered} }, "Gave a figure instead of refusing"},
 		{"refused for another reason", "refuse", func(o *outcome) { o.plan.Reason = plan.OffTopic }, "Reason: It is not about delivery orders, not It is about other apps"},
 		{"picked a GMV", "clarify", func(o *outcome) { o.reply = &ask.Result{Kind: ask.Answered} }, "Answered without asking which GMV"},
+		{"a wrong reason", "why", func(o *outcome) { o.why.Sellers[0].Cause = "broken_tablet" }, "Ah Seng Chicken Rice: Broken tablet, not Power cut"},
+		{"a missed reason", "why", func(o *outcome) { o.why.Sellers[0].Cause = "" }, "Ah Seng Chicken Rice: No reason in the notes, not Power cut"},
 		{"explains later", "clarify", func(o *outcome) { o.plan.Then = plan.Explain }, "After the choice: Explains the change, not Gives the figure"},
 	} {
 		tc := first(c.group)
@@ -113,10 +123,12 @@ func TestSummarize(t *testing.T) {
 	results := make([]outcome, len(cases))
 	for i, c := range cases {
 		results[i] = right(c)
-		results[i].took = time.Duration(i+1) * time.Second
+		if c.Group != "why" {
+			results[i].took = time.Duration(i+1) * time.Second
+		}
 	}
 	good := summarize(cases, results, nil)
-	if !good.Ships || good.Passed != 60 || good.Before != nil || good.HalfMS != 30_000 || good.MostMS != 57_000 || good.CostNanoUSD != 100 {
+	if !good.Ships || good.Passed != 68 || good.Before != nil || good.HalfMS != 30_000 || good.MostMS != 57_000 || good.CostNanoUSD != 100 {
 		t.Errorf("got %+v", good)
 	}
 	for i, c := range cases {
@@ -126,7 +138,7 @@ func TestSummarize(t *testing.T) {
 		}
 	}
 	bad := summarize(cases, results, &good)
-	if bad.Ships || bad.Passed != 59 || *bad.Before != 60 || *bad.Groups[2].Before != 10 || bad.Cases[0].Passed || bad.Cases[0].Group != "refuse" || good.Groups[2].Passed != 10 {
+	if bad.Ships || bad.Passed != 67 || *bad.Before != 68 || *bad.Groups[2].Before != 10 || bad.Cases[0].Passed || bad.Cases[0].Group != "refuse" || good.Groups[2].Passed != 10 {
 		t.Errorf("got %+v", bad)
 	}
 }

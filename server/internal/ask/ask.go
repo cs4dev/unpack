@@ -18,6 +18,7 @@ import (
 	"unpack/internal/plan"
 	"unpack/internal/store/questions"
 	"unpack/internal/trace"
+	"unpack/internal/why"
 )
 
 // MaxLength is how many characters a question may have (SPEC §5).
@@ -56,6 +57,8 @@ type Result struct {
 	Chosen      *Chosen        `json:"chosen,omitempty"`
 	Reason      string         `json:"reason,omitempty"`
 	Suggestions []Suggestion   `json:"suggestions,omitempty"`
+	// Why is true when Service.Why can look for the reason behind the change.
+	Why bool `json:"why,omitempty"`
 }
 
 // Choice is one meaning of an unclear word.
@@ -87,7 +90,7 @@ const stepUnderstood answer.Step = "understood"
 
 // Service answers questions.
 type Service struct {
-	DB      answer.Beginner
+	DB      why.DB
 	Store   *questions.Store
 	Planner *Planner
 	// Voted tells Housekeep that there is a vote to send. It needs room for one.
@@ -152,7 +155,7 @@ func (s *Service) Ask(ctx context.Context, from Visitor, text string, step func(
 	if q, ok := findSaved(func(q questions.Question) bool { return strings.EqualFold(q.Question, text) }); ok {
 		return s.finish(ctx, q, step)
 	}
-	settle, err := s.reserve(ctx, from)
+	settle, err := s.reserve(ctx, from, tries, maxTryNanoUSD)
 	if err != nil {
 		return nil, err
 	}
@@ -274,7 +277,7 @@ func (s *Service) keep(ctx context.Context, q questions.Question, step func(Step
 }
 
 func result(q questions.Question) *Result {
-	r := &Result{ID: q.ID, Question: q.Question, Kind: Answered, Understood: answer.Understood(q.Plan), Answer: q.Answer}
+	r := &Result{ID: q.ID, Question: q.Question, Kind: Answered, Understood: answer.Understood(q.Plan), Answer: q.Answer, Why: why.Offered(q.Answer)}
 	switch q.Plan.Kind {
 	case plan.Clarify:
 		r.Kind = Clarify

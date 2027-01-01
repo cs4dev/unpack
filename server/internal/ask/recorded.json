@@ -1,0 +1,140 @@
+{
+  "tampines-food-orders": [
+    {
+      "tool": "search_notes",
+      "input": {
+        "about": "sellers",
+        "from": "2026-11-24",
+        "to": "2026-11-29",
+        "words": null
+      }
+    },
+    {
+      "tool": "search_notes",
+      "input": {
+        "about": "district",
+        "from": "2026-11-24",
+        "to": "2026-11-26",
+        "words": null
+      }
+    },
+    {
+      "tool": "measure",
+      "input": {
+        "metric": "delivery_time",
+        "of": "district"
+      }
+    },
+    {
+      "tool": "report",
+      "input": {
+        "not_used": [
+          {
+            "metric": "delivery_time",
+            "note": 1430557670,
+            "why": "disproved"
+          },
+          {
+            "metric": null,
+            "note": 1570190436,
+            "why": "no_reason"
+          }
+        ],
+        "reasons": [
+          {
+            "cause": "power_cut",
+            "note": 1469103807,
+            "quote": "No electricity since this morning. We cannot cook. Landlord says the new part comes on Monday.",
+            "seller": "Prata Corner"
+          },
+          {
+            "cause": "power_cut",
+            "note": 861111355,
+            "quote": "Main switchboard failed at the Tampines shared kitchen. Ah Seng Chicken Rice and Prata Corner have no power.",
+            "seller": "Ah Seng Chicken Rice"
+          },
+          {
+            "cause": "broken_tablet",
+            "note": 2113572605,
+            "quote": "Our order tablet will not turn on. Can you send another one?",
+            "seller": "Kopi Station 2"
+          }
+        ]
+      }
+    }
+  ],
+  "woodlands-grocery-orders": [
+    {
+      "tool": "search_notes",
+      "input": {
+        "about": "sellers",
+        "from": "2026-11-22",
+        "to": "2026-11-29",
+        "words": null
+      }
+    },
+    {
+      "tool": "search_notes",
+      "input": {
+        "about": "district",
+        "from": "2026-11-22",
+        "to": "2026-11-29",
+        "words": null
+      }
+    },
+    {
+      "tool": "report",
+      "input": {
+        "not_used": [
+          {
+            "metric": null,
+            "note": 124062702,
+            "why": "no_reason"
+          },
+          {
+            "metric": null,
+            "note": 1425234411,
+            "why": "no_reason"
+          }
+        ],
+        "reasons": [
+          {
+            "cause": "late_supplies",
+            "note": 1758152808,
+            "quote": "Our supplier’s truck did not come this morning. Many shelves are empty. They say the next one comes on Friday.",
+            "seller": "Basket Hub Woodlands"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "search_notes",
+      "input": {
+        "about": "sellers",
+        "from": "2026-11-20",
+        "to": "2026-11-29",
+        "words": null
+      }
+    },
+    {
+      "tool": "report",
+      "input": {
+        "not_used": [
+          {
+            "metric": null,
+            "note": 124062702,
+            "why": "no_reason"
+          }
+        ],
+        "reasons": [
+          {
+            "cause": "late_supplies",
+            "note": 1758152808,
+            "quote": "Our supplier’s truck did not come this morning. Many shelves are empty.",
+            "seller": "Basket Hub Woodlands"
+          }
+        ]
+      }
+    }
+  ]
+}

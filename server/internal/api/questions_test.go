@@ -9,6 +9,7 @@ import (
 
 	"unpack/internal/ask"
 	"unpack/internal/metrics"
+	"unpack/internal/why"
 )
 
 // fakeAsker does what the question or id says.
@@ -45,6 +46,21 @@ func (fakeAsker) Get(_ context.Context, id string) (*ask.Result, error) {
 	return &ask.Result{ID: id}, nil
 }
 
+func (fakeAsker) Why(_ context.Context, from ask.Visitor, id string, step func(why.Step)) (*why.Reason, error) {
+	if id != "known" || from.ID == "" {
+		return nil, ask.ErrNotFound
+	}
+	step(why.Step{})
+	return nil, ask.ErrUnavailable
+}
+
+func (fakeAsker) Reason(_ context.Context, id string) (*why.Reason, error) {
+	if id != "known" {
+		return nil, ask.ErrNotFound
+	}
+	return &why.Reason{Question: "why?"}, nil
+}
+
 func (fakeAsker) Vote(_ context.Context, from ask.Visitor, id string, _ bool, comment string) error {
 	switch {
 	case id != "known" || from.ID == "":
@@ -79,6 +95,11 @@ func TestQuestions(t *testing.T) {
 		{"vote with a long comment", "POST", "/api/answers/known/vote", asJSON, `{"right":false,"comment":"too long"}`, 400, `{"error":"bad_vote"}`},
 		{"vote on nothing", "POST", "/api/answers/nope/vote", asJSON, `{"right":true}`, 404, `{"error":"not_found"}`},
 		{"vote from another site's form", "POST", "/api/answers/known/vote", "text/plain", `{"right":true}`, 415, `{"error"`},
+		{"a search that stops", "POST", "/api/answers/known/why", asJSON, `{}`, 200, `{"done":null,"found":null}` + "\n" + `{"error":"ai_unavailable"}` + "\n"},
+		{"a search for no answer", "POST", "/api/answers/nope/why", asJSON, `{}`, 404, `{"error":"not_found"}`},
+		{"a search from another site's form", "POST", "/api/answers/known/why", "text/plain", `{}`, 415, `{"error"`},
+		{"a reason", "GET", "/api/answers/known/why", "", "", 200, `{"question":"why?"`},
+		{"no reason yet", "GET", "/api/answers/nope/why", "", "", 404, `{"error":"not_found"}`},
 		{"no such answer", "GET", "/api/answers/nope", "", "", 404, `{"error":"not_found"}`},
 	} {
 		r := httptest.NewRequest(c.method, c.path, strings.NewReader(c.body))

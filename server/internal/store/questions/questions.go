@@ -14,6 +14,7 @@ import (
 
 	"unpack/internal/answer"
 	"unpack/internal/plan"
+	"unpack/internal/why"
 )
 
 // Schema is where the app keeps them.
@@ -24,8 +25,8 @@ var schemaSQL string
 
 // Store reads and writes them.
 type Store struct {
-	db                                             *pgxpool.Pool
-	questions, aiCalls, dailyCounts, traces, votes string // table names, quoted
+	db                                                      *pgxpool.Pool
+	questions, aiCalls, dailyCounts, traces, votes, reasons string // table names, quoted
 }
 
 // Question is one question with its result. Answer is nil when there is none to give.
@@ -68,7 +69,7 @@ func Open(ctx context.Context, db *pgxpool.Pool, schema string) (*Store, error) 
 		return nil, fmt.Errorf("prepare %s: %w", schema, err)
 	}
 	table := func(t string) string { return pgx.Identifier{schema, t}.Sanitize() }
-	return &Store{db, table("questions"), table("ai_calls"), table("daily_counts"), table("traces"), table("votes")}, nil
+	return &Store{db, table("questions"), table("ai_calls"), table("daily_counts"), table("traces"), table("votes"), table("reasons")}, nil
 }
 
 // Save keeps a question. Saving the same id again changes nothing.
@@ -108,6 +109,35 @@ func (s *Store) Get(ctx context.Context, id string) (Question, error) {
 		return q, fmt.Errorf("read question: %w", err)
 	}
 	return q, nil
+}
+
+// SaveReason keeps the reason found for an answer. The first one stays.
+func (s *Store) SaveReason(ctx context.Context, answer string, r *why.Reason) error {
+	raw, err := json.Marshal(r)
+	if err != nil {
+		return fmt.Errorf("save reason: %w", err)
+	}
+	if _, err := s.db.Exec(ctx, "INSERT INTO "+s.reasons+" (answer_id, reason) VALUES ($1, $2) ON CONFLICT (answer_id) DO NOTHING", answer, raw); err != nil {
+		return fmt.Errorf("save reason: %w", err)
+	}
+	return nil
+}
+
+// Reason finds the reason of an answer, or returns ErrNotFound.
+func (s *Store) Reason(ctx context.Context, answer string) (*why.Reason, error) {
+	var raw []byte
+	err := s.db.QueryRow(ctx, "SELECT reason FROM "+s.reasons+" WHERE answer_id = $1", answer).Scan(&raw)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	var r *why.Reason
+	if err == nil {
+		err = json.Unmarshal(raw, &r)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("read reason: %w", err)
+	}
+	return r, nil
 }
 
 // Record keeps the cost of a call.

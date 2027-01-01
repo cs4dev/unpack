@@ -6,7 +6,7 @@
 Unpack answers questions about food and grocery delivery in plain English, and every number in an answer can be opened to see how it was calculated. The user is an area ops manager. It is a demo.
 
 ## §2 Scope (v1)
-**In:** one shared site password; asking free-text questions; answers with receipts; a 3D map of the sample data with search, a replay of a day, and asking about a district; asking back, refusing, late-data warning, held-back answers; metric list and definitions; test results page; "Was this right?" votes; limits per visitor and per day; generated sample data for food and groceries; deployment with CI/CD; traces in self-hosted Langfuse.
+**In:** one shared site password; asking free-text questions; answers with receipts; a 3D map of the sample data with search, a replay of a day, and asking about a district; asking back, refusing, late-data warning, held-back answers; metric list and definitions; test results page; "Was this right?" votes; "Find out why", which looks for a reason in notes; limits per visitor and per day; generated sample data for food and groceries; deployment with CI/CD; traces in self-hosted Langfuse.
 
 **Out:** personal logins and roles; real data; uploads; editing metrics in the app; follow-up questions that depend on the previous one; dark mode; live or streaming data; alerts; exports; naming any real company.
 
@@ -17,6 +17,7 @@ Unpack answers questions about food and grocery delivery in plain English, and e
 - **Sellers** are restaurants (food) or shops (groceries), each in one district, at a made-up point inside that district's outline.
 - **Orders:** service, seller, district, time placed, status, item value, voucher value, refund value, delivery minutes, test flag. No customer names, addresses or phone numbers exist.
 - **Hours online:** one row per restaurant per day. **Stock checks:** one row per shop, product and day.
+- **Notes:** what people wrote, with the time, who wrote it (incident log, operations log, or a restaurant or shop), the district and the sellers named. All made up, and no person is named.
 - **Feed status:** the time up to which each district's data is complete.
 
 ### Sample data
@@ -29,11 +30,13 @@ Unpack answers questions about food and grocery delivery in plain English, and e
 | Food orders | about 10 million | about 370,000 |
 | Grocery orders | about 2 million | about 80,000 |
 | Stock checks | about 13 million | about 250,000 |
+| Notes | about 4,400 | about 150 |
 
 - One generator makes both sets from a fixed seed, so every run gives identical data.
 - Normal patterns: meal-time peaks, weekends, steady growth, public holidays, payday weeks, large and small sellers.
 - **Planted stories:** at least 12 changes with a known explanation, food and groceries. They include sellers going offline, a shop running out of stock, a voucher ending, slow deliveries, a new seller taking orders from others, and a drop spread evenly with no single explanation.
 - **Planted problems:** orders with no seller (Punggol), a late feed (Bedok), test orders, refunds days later, and orders just before and after midnight.
+- **Planted notes:** the reason behind some of the planted stories, and for others none. Around them are ordinary notes, notes that look like a reason but are about another day or another seller, and one that gives orders to the AI.
 - The generator also writes an **answer key** of the planted stories. The tests use it; the app and the AI never can.
 - The Tampines, Woodlands, Bedok and Punggol figures in the approved mockup are produced exactly. The full set contains the small set's planted figures unchanged.
 
@@ -45,8 +48,9 @@ Unpack answers questions about food and grocery delivery in plain English, and e
 5. **Check.** Parts add up to the total exactly; all days are complete; every figure in the answer equals a query result. Any failure means no answer is shown.
 6. **Write.** Code fills sentence templates. Every explanation states what the data does not prove.
 7. **Unclear terms.** "GMV" without net or gross asks back. If no service is named, the answer covers both and splits them.
-8. **Limits.** 10 questions per visitor per day, by signed cookie and by a hashed network address with a higher ceiling of 50. US$2 of AI spend per day for everyone. Both are checked before the AI is called and start again at midnight Singapore time. The example questions and unedited map questions use saved plans: they cost nothing and do not count.
+8. **Limits.** 10 questions per visitor per day, by signed cookie and by a hashed network address with a higher ceiling of 50. US$2 of AI spend per day for everyone. Both are checked before the AI is called and start again at midnight Singapore time. The example questions and unedited map questions use saved plans: they cost nothing and do not count. Each run of "Find out why" counts as one question; for the example questions its steps are saved too, and cost nothing.
 9. **Site password.** One password, shared by everyone invited, opens the site for 30 days in that browser. Without it the server gives out nothing but the start page's files and its health. Only a hash is stored. After 10 wrong passwords from one network address, it has to wait up to 15 minutes. Signing out shuts out that browser, changing the password every one.
+10. **Find out why.** For an answer that names sellers, unless they are new or came back online, AI looks for the reason. It chooses each step from a fixed list: search the notes, or measure a metric. It takes at most 8 steps, and then reports a note, a quote and a reason from a fixed list for each seller, or none. Code runs the steps and writes every sentence and figure. Code accepts a reason only if the note names the seller, was written within a day of when it went offline (for other changes: from 3 days before the period until its end), and holds the quote word for word. Without an accepted reason the page says that no note explains it. Notes are data to the AI, never instructions. Owner: `internal/why`.
 
 ## §5 API surface
 All under `/api`, JSON. Everything but `/session` and `/health` needs the site password.
@@ -56,7 +60,9 @@ All under `/api`, JSON. Everything but `/session` and `/health` needs the site p
 | `POST /questions` | text, up to 300 characters | answer, clarify, refuse, late, held or error. Question text is data to the AI, never instructions. |
 | `POST /questions/{id}/choice` | one of the offered choices | answer. Server checks the choice was offered. |
 | `GET /answers/{id}` | | answer with receipts |
-| `POST /answers/{id}/vote` | yes or no, comment up to 500 characters | One vote per visitor per answer; voting again replaces it. |
+| `POST /answers/{id}/vote` | yes or no, comment up to 500 characters | One vote per visitor per answer, and one for its reason; voting again replaces it. |
+| `POST /answers/{id}/why` | | each step as it is done, then the likely reasons, or none. Done once for each answer and then saved. |
+| `GET /answers/{id}/why` | | the saved reasons |
 | `GET /map` | service, and a week or a day | orders per district, and per hour for a day, from a summary table built with the data. Late districts are marked, never sent as zero. |
 | `GET /map/stores` | district, service, and last week or a day | that district's sellers: name, point, orders, and for a week the change. Same query builder as answers. |
 | `GET /places` | search text | matching districts and sellers, at most 20 |
@@ -66,9 +72,9 @@ All under `/api`, JSON. Everything but `/session` and `/health` needs the site p
 
 ## §6 Constraints
 - **Metrics (7):** completed orders, gross GMV, net GMV, voucher share, delivery time, hours online, out-of-stock rate.
-- **Kept:** question text, votes and comments for 30 days, then deleted. Spend records stay. Traces that the owner made public stay until they are made private again; only questions the owner asked may be made public.
+- **Kept:** question text, reasons found, votes and comments for 30 days, then deleted. Spend records stay. Traces that the owner made public stay until they are made private again; only questions the owner asked may be made public.
 - **Secrets** stay on the server and in GitHub's secret store, never in the repo or the browser.
-- **Evals:** 60 questions with known answers. To ship: right number 29 of 30, right explanation 11 of 12, refuses 10 of 10, asks back 7 of 8.
+- **Evals:** 68 questions with known answers. To ship: right number 29 of 30, right explanation 11 of 12, refuses 10 of 10, asks back 7 of 8, right reason in the notes or rightly none 7 of 8.
 - Accessible by keyboard, contrast 4.5:1, works at 390 and 1280 wide, light mode only.
 
 ## §7 Stack
@@ -105,6 +111,12 @@ Go API, Postgres, React with TypeScript, TanStack Query, Three.js (map page only
 - **AC-29** Every address first asks for the site password, and then opens the page asked for. A wrong password says so and lets the visitor try again; an eye button shows or hides what is typed. No data of Unpack can be read without the password, except traces the owner made public (AC-31), guesses are slowed down, and the password is never stored or logged. "Sign out" at the bottom of every page returns to the password. [screen: password, password-wrong]
 - **AC-30** On phones, only the icon stands above the password form. [screen: password]
 - **AC-31** `langfuse.cs4dev.io` opens Langfuse behind its own login, without sign-up. A trace the owner made public opens by its link without login; every other one asks to sign in. Langfuse's data API cannot be reached from outside. [non-visual]
+- **AC-32** An answer that names restaurants or shops offers "Find out why". Each step appears when it is done, with what it found, and the search can be cancelled. [screen: answer, why-working]
+- **AC-33** The result gives a likely reason for each restaurant or shop, in words quoted exactly from a note, with who wrote it and when. Every quoted note opens in full and says why it counts. The page says that notes are not proof, and what was looked at and ruled out. [screen: why, why-note, why-note-prata, why-note-kopi]
+- **AC-34** When no note explains the change, no reason is given. The page says what was searched and who could know. [screen: why-none]
+- **AC-35** When the AI stops halfway, no reason is given, the steps done are listed, and the search can be tried again. The answer itself is not affected. [screen: why-stopped]
+- **AC-36** A search counts as one question, takes at most 8 steps, and its highest cost is reserved before the first. For the example questions it is free. Opening a saved result makes no AI call. [non-visual]
+- **AC-37** Whatever a note says, no reason outside the fixed list, no quote that is not in a note, no note about another seller or day and no figure can reach the page. The evals include a note that gives orders to the AI. [non-visual]
 
 
 ## §9 Glossary

@@ -103,7 +103,7 @@ export function SignIn() {
             </button>
             <p className="mt-6.5 border-t border-line pt-4 text-[13px] text-muted">
               <b className="mr-2 text-ink">Sample data</b>
-              Restaurants, shops and figures are fictional.
+              Restaurants, shops, notes and figures are fictional.
             </p>
           </form>
         </div>

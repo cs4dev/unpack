@@ -64,6 +64,8 @@ func (s *Store) DeleteBefore(ctx context.Context, before time.Time) (deleted int
 			"DELETE FROM " + s.questions + " WHERE asked_at < $1",
 			// hard-delete: SPEC §6, votes and comments are kept for 30 days
 			"DELETE FROM " + s.votes + " WHERE voted_at < $1",
+			// hard-delete: SPEC §6, reasons are kept for 30 days
+			"DELETE FROM " + s.reasons + " WHERE found_at < $1",
 		} {
 			done, err := tx.Exec(ctx, statement, before)
 			if err != nil {

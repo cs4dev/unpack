@@ -12,6 +12,7 @@ const (
 	hoursPercent    = 20  // of the hours before
 	sharePoints     = 50  // tenths of a point
 	deliveryMinutes = 50  // tenths of a minute
+	totalPercent    = 5   // of the orders or dollars before
 	offlinePercent  = 50  // a smaller fall in hours is not called "offline"
 	backPercent     = 100 // nor a smaller rise "back online"
 )
@@ -117,6 +118,8 @@ func (w *work) moved(receipt string, keys ...string) int64 {
 	switch unit {
 	case metrics.Minutes:
 		least = deliveryMinutes
+	case metrics.Orders, metrics.Dollars:
+		least = max(1, rounded(b, unit)*totalPercent/100)
 	case metrics.Hours:
 		d, least = a.Num-b.Num, max(1, b.Num*hoursPercent/100)
 	}
@@ -130,8 +133,8 @@ func (w *work) moved(receipt string, keys ...string) int64 {
 }
 
 // checked lists a reason that does not explain the change. A reason without data is left out.
-func (w *work) checked(topic, question string, scope Line, receipt string, moved bool) {
-	a, b := at(receipt, after), at(receipt, before)
+func (w *work) checked(topic, question string, scope Line, receipt string, moved bool, keys ...string) {
+	a, b := at(receipt, after, keys...), at(receipt, before, keys...)
 	for _, side := range [][]ref{a, b} {
 		if _, _, err := w.results.sum(side); err != nil {
 			return
@@ -142,12 +145,8 @@ func (w *work) checked(topic, question string, scope Line, receipt string, moved
 		Change: w.figure(receipt, calc{op: change, a: a, b: b})})
 }
 
-// neighbours compares the districts next door, leaving out any without complete data.
-func (w *work) neighbours(direction int64) error {
-	if w.plan.District == "" {
-		return nil
-	}
-	var use, skipped []string
+// nextDoor lists the districts that border the one asked about: those to compare, and those whose data is incomplete.
+func (w *work) nextDoor() (use, skipped []string) {
 	for _, d := range plan.Neighbours[w.plan.District] {
 		if !slices.ContainsFunc(w.feeds, func(f metrics.Feed) bool { return f.District == d }) {
 			continue // the small set has only some districts
@@ -158,6 +157,12 @@ func (w *work) neighbours(direction int64) error {
 			use = append(use, d)
 		}
 	}
+	return use, skipped
+}
+
+// neighbours compares the districts next door, leaving out any without complete data.
+func (w *work) neighbours(direction int64) error {
+	use, skipped := w.nextDoor()
 	if len(use) == 0 {
 		return nil
 	}

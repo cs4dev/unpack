@@ -171,24 +171,9 @@ func (w *work) markOffline(sellers []string) error {
 	if err := w.measure(receipt, metrics.HoursOnline, f, w.periods(), metrics.ByDay); err != nil {
 		return err
 	}
-	var was, now []metrics.Row
-	for _, r := range w.results[receipt].Rows {
-		if r.Period == before {
-			was = append(was, r)
-		} else {
-			now = append(now, r)
-		}
-	}
-	if len(was) != len(now) {
-		return nil
-	}
-	first := len(now)
-	for first > 0 && now[first-1].Value.Num*100 < was[first-1].Value.Num*offlinePercent {
-		first--
-	}
-	if first < len(now) {
-		layout := pick(len(now) > 7, "2 Jan", "Mon")
-		w.out.Marker = &Marker{now[first].Key, Line{text("Offline from "), date(parse(now[first].Key).Format(layout))}, receipt}
+	if day := offlineFrom(w.results[receipt].Rows, false); day != "" {
+		layout := pick(len(w.results[receipt].Rows) > 14, "2 Jan", "Mon")
+		w.out.Marker = &Marker{day, Line{text("Offline from "), date(parse(day).Format(layout))}, receipt}
 	}
 	return nil
 }

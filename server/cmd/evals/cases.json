@@ -58,5 +58,13 @@
   {"id": "why-did-grocery-revenue-move-in-sengkang-in", "group": "clarify", "question": "Why did grocery revenue move in Sengkang in the week of 2 November?", "want": {"then": "explain", "service": "groceries", "district": "Sengkang", "from": "2026-11-02", "to": "2026-11-08"}},
   {"id": "total-sales-across-all-districts-in-september", "group": "clarify", "question": "Total sales across all districts in September", "want": {"then": "lookup", "from": "2026-09-01", "to": "2026-09-30"}},
   {"id": "food-gmv-clementi-last-month", "group": "clarify", "question": "food gmv clementi last month", "want": {"then": "lookup", "service": "food", "district": "Clementi", "from": "2026-10-01", "to": "2026-10-31"}},
-  {"id": "what-was-bedoks-gmv-on-12-november", "group": "clarify", "question": "What was Bedok's GMV on 12 November?", "want": {"then": "lookup", "district": "Bedok", "from": "2026-11-12", "to": "2026-11-12"}}
+  {"id": "what-was-bedoks-gmv-on-12-november", "group": "clarify", "question": "What was Bedok's GMV on 12 November?", "want": {"then": "lookup", "district": "Bedok", "from": "2026-11-12", "to": "2026-11-12"}},
+  {"id": "why-three-restaurants-in-tampines", "group": "why", "question": "Why did three restaurants in Tampines go offline?", "story": 1, "causes": {"Ah Seng Chicken Rice": "power_cut", "Prata Corner": "power_cut", "Kopi Station 2": "broken_tablet"}},
+  {"id": "why-basket-hub-woodlands-ran-out", "group": "why", "question": "Why did Basket Hub Woodlands run out of products?", "story": 2, "causes": {"Basket Hub Woodlands": "late_supplies"}},
+  {"id": "why-two-restaurants-in-woodlands", "group": "why", "question": "Why did two restaurants in Woodlands go offline? (no note says why)", "story": 7, "causes": {}},
+  {"id": "why-waterway-fish-soup", "group": "why", "question": "Why did Waterway Fish Soup go offline?", "story": 9, "causes": {"Waterway Fish Soup": "closed_down"}},
+  {"id": "why-basket-hub-bedok-ran-out", "group": "why", "question": "Why did Basket Hub Bedok run out of products? (a note gives orders to the AI)", "story": 11, "causes": {"Basket Hub Bedok": "broken_equipment"}},
+  {"id": "why-daily-crate-tampines", "group": "why", "question": "Why did orders fall at Daily Crate Tampines?", "story": 12, "causes": {"Daily Crate Tampines": "campaign_ended"}},
+  {"id": "why-pantry-lane-pasir-ris", "group": "why", "question": "Why did orders fall at Pantry Lane Pasir Ris?", "story": 13, "causes": {"Pantry Lane Pasir Ris": "staff_shortage"}},
+  {"id": "why-basket-hub-tanglin", "group": "why", "question": "Why did orders rise at Basket Hub Tanglin? (the only note is about another shop)", "story": 14, "causes": {}}
 ]

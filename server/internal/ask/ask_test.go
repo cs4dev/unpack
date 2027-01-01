@@ -23,11 +23,12 @@ import (
 	"unpack/internal/store/storetest"
 )
 
-// aiReply is what the stand-in for the AI service sends. An empty stop means end_turn.
+// aiReply is what the stand-in for the AI service sends. An empty stop means end_turn. With a tool,
+// text is its input.
 type aiReply struct {
-	status     int
-	text, stop string
-	wait       time.Duration
+	status           int
+	text, stop, tool string
+	wait             time.Duration
 }
 
 // standIn is a local server that speaks like the AI service. It gives the replies in turn.
@@ -55,11 +56,15 @@ func standIn(t *testing.T, replies ...aiReply) (*Planner, *atomic.Int32, *atomic
 			fmt.Fprint(w, `{"type":"error","error":{"type":"api_error","message":"down"}}`)
 			return
 		}
+		said := map[string]any{"type": "text", "text": reply.text}
+		if reply.tool != "" {
+			reply.stop, said = "tool_use", map[string]any{"type": "tool_use", "id": fmt.Sprint("use", n), "name": reply.tool, "input": json.RawMessage(reply.text)}
+		}
 		if reply.stop == "" {
 			reply.stop = "end_turn"
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"id": "msg", "type": "message", "role": "assistant", "model": Model, "stop_reason": reply.stop,
-			"content": []any{map[string]any{"type": "thinking", "thinking": "", "signature": "x"}, map[string]any{"type": "text", "text": reply.text}},
+			"content": []any{map[string]any{"type": "thinking", "thinking": "", "signature": "x"}, said},
 			"usage":   map[string]any{"input_tokens": 1800, "output_tokens": 200}})
 	}))
 	t.Cleanup(srv.Close)

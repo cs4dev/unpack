@@ -20,9 +20,9 @@ const (
 type Visitor struct{ ID, Address string }
 
 // reserve counts a question before the AI is called, at the most it can cost. Call settle with
-// the calls made, to record them and correct the count.
-func (s *Service) reserve(ctx context.Context, from Visitor) (settle func([]questions.Call) error, err error) {
-	spend := questions.Limit{Name: "spend", Add: tries * maxTryNanoUSD, Most: budgetNanoUSD}
+// the calls made, to record them and correct the count. It reserves the cost of calls tries.
+func (s *Service) reserve(ctx context.Context, from Visitor, calls, maxTryNanoUSD int64) (settle func([]questions.Call) error, err error) {
+	spend := questions.Limit{Name: "spend", Add: calls * maxTryNanoUSD, Most: budgetNanoUSD}
 	visitor := questions.Limit{Name: "visitor", Who: from.ID, Add: 1, Most: perVisitor}
 	address := questions.Limit{Name: "address", Who: from.Address, Add: 1, Most: perAddress}
 	day, err := s.Store.Take(ctx, spend, visitor, address)
@@ -33,12 +33,12 @@ func (s *Service) reserve(ctx context.Context, from Visitor) (settle func([]ques
 	if err != nil {
 		return nil, err
 	}
-	return func(calls []questions.Call) error {
+	return func(made []questions.Call) error {
 		// Also when the visitor has left: the money is spent.
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer cancel()
 		var errs []error
-		for _, c := range calls {
+		for _, c := range made {
 			errs = append(errs, s.Store.Record(ctx, c))
 			spend.Add -= c.CostNanoUSD
 			if c.Unknown {
@@ -46,7 +46,7 @@ func (s *Service) reserve(ctx context.Context, from Visitor) (settle func([]ques
 			}
 		}
 		errs = append(errs, s.Store.GiveBack(ctx, day, spend))
-		if spend.Add == tries*maxTryNanoUSD { // it cost nothing, so it does not count
+		if spend.Add == calls*maxTryNanoUSD { // it cost nothing, so it does not count
 			errs = append(errs, s.Store.GiveBack(ctx, day, visitor), s.Store.GiveBack(ctx, day, address))
 		}
 		return errors.Join(errs...)

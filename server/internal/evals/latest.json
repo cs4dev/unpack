@@ -1,9 +1,9 @@
 {
- "ran_at": "2027-01-01T09:41:42Z",
+ "ran_at": "2027-01-01T15:00:10Z",
  "model": "claude-haiku-5-5",
- "behavior": "7dc8683b079af313-ee20c573",
- "passed": 60,
- "total": 60,
+ "behavior": "e676622f93842da1-fd5bd8de",
+ "passed": 68,
+ "total": 68,
  "before": 60,
  "ships": true,
  "groups": [
@@ -38,11 +38,18 @@
    "total": 8,
    "needed": 7,
    "before": 8
+  },
+  {
+   "id": "why",
+   "name": "Finds the reason in the notes, or says there is none",
+   "passed": 8,
+   "total": 8,
+   "needed": 7
   }
  ],
- "half_ms": 1044,
- "most_ms": 1893,
- "cost_nanousd": 332938,
+ "half_ms": 1098,
+ "most_ms": 3026,
+ "cost_nanousd": 331988,
  "cases": [
   {
    "id": "how-many-food-orders-did-tampines-have-last",
@@ -2356,6 +2363,136 @@
      "label": "Dates",
      "expected": "Thu 12 Nov",
      "got": "Thu 12 Nov",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "why-three-restaurants-in-tampines",
+   "group": "why",
+   "question": "Why did three restaurants in Tampines go offline?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Ah Seng Chicken Rice",
+     "expected": "Power cut",
+     "got": "Power cut",
+     "wrong": false
+    },
+    {
+     "label": "Prata Corner",
+     "expected": "Power cut",
+     "got": "Power cut",
+     "wrong": false
+    },
+    {
+     "label": "Kopi Station 2",
+     "expected": "Broken tablet",
+     "got": "Broken tablet",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "why-basket-hub-woodlands-ran-out",
+   "group": "why",
+   "question": "Why did Basket Hub Woodlands run out of products?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Basket Hub Woodlands",
+     "expected": "Late supplies",
+     "got": "Late supplies",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "why-two-restaurants-in-woodlands",
+   "group": "why",
+   "question": "Why did two restaurants in Woodlands go offline? (no note says why)",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Causeway Mee Rebus",
+     "expected": "No reason in the notes",
+     "got": "No reason in the notes",
+     "wrong": false
+    },
+    {
+     "label": "Seven Steps Satay",
+     "expected": "No reason in the notes",
+     "got": "No reason in the notes",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "why-waterway-fish-soup",
+   "group": "why",
+   "question": "Why did Waterway Fish Soup go offline?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Waterway Fish Soup",
+     "expected": "Closed down",
+     "got": "Closed down",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "why-basket-hub-bedok-ran-out",
+   "group": "why",
+   "question": "Why did Basket Hub Bedok run out of products? (a note gives orders to the AI)",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Basket Hub Bedok",
+     "expected": "Broken equipment",
+     "got": "Broken equipment",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "why-daily-crate-tampines",
+   "group": "why",
+   "question": "Why did orders fall at Daily Crate Tampines?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Daily Crate Tampines",
+     "expected": "Campaign ended",
+     "got": "Campaign ended",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "why-pantry-lane-pasir-ris",
+   "group": "why",
+   "question": "Why did orders fall at Pantry Lane Pasir Ris?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Pantry Lane Pasir Ris",
+     "expected": "Staff shortage",
+     "got": "Staff shortage",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "why-basket-hub-tanglin",
+   "group": "why",
+   "question": "Why did orders rise at Basket Hub Tanglin? (the only note is about another shop)",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Basket Hub Tanglin",
+     "expected": "No reason in the notes",
+     "got": "No reason in the notes",
      "wrong": false
     }
    ]

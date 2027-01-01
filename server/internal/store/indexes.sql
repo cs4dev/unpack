@@ -17,3 +17,7 @@ ALTER TABLE hours_online
 ALTER TABLE stock_checks
   ADD PRIMARY KEY (seller_id, day, product),
   ADD FOREIGN KEY (seller_id) REFERENCES sellers;
+
+CREATE INDEX ON notes USING gin (words);
+CREATE INDEX ON notes USING gin (sellers);
+CREATE INDEX ON notes (district, written_at);

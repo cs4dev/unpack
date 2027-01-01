@@ -17,7 +17,7 @@ import (
 
 // Fingerprint identifies the small set's rows. A change to the generator changes it, and a
 // loaded set with another fingerprint is out of date. TestFingerprint prints the new value.
-const Fingerprint = "a9b6b734c862739f"
+const Fingerprint = "bc9d09bdc30a2136"
 
 // Singapore has had no clock changes since 1982.
 var singapore = time.FixedZone("SGT", 8*60*60)

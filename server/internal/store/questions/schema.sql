@@ -49,3 +49,10 @@ CREATE TABLE IF NOT EXISTS votes (
   sent        boolean NOT NULL DEFAULT false, -- whether Langfuse has it
   UNIQUE (question_id, visitor)
 );
+
+-- What "Find out why" found for an answer. Saved once for everyone.
+CREATE TABLE IF NOT EXISTS reasons (
+  answer_id text PRIMARY KEY,
+  found_at  timestamptz NOT NULL DEFAULT now(),
+  reason    jsonb NOT NULL
+);

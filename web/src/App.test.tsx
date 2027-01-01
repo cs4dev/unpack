@@ -5,9 +5,10 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { App } from './App'
 import { Door } from './Door'
 import { Limit, Unavailable, Working } from './Ask'
-import { type Answer, ask, type Line, type Piece, type Result, type Step } from './api'
+import { type Answer, ask, type Line, type Piece, type Reason, type Result, type Step } from './api'
 import { gap } from './Chart'
 import { groupPins, placeLabels } from './labels'
+import { quoted, WhyStopped, WhyWorking } from './Why'
 
 const render = (path: string, data: [unknown[], unknown][] = []) => {
   const client = new QueryClient()
@@ -78,7 +79,7 @@ test('without the site password only the password page shows', () => {
   expect(html).not.toContain('the page asked for')
   expect(html).toContain('type="password"')
   expect(html).toContain('aria-label="Show password"')
-  expect(html).toContain('figures are fictional')
+  expect(html).toContain('notes and figures are fictional')
 })
 
 test('pages offer to sign out when the site has a password', () => {
@@ -150,6 +151,65 @@ test('a chosen meaning can be changed', () => {
   expect(html).toContain('href="/answers/q"')
 })
 
+const reason: Reason = {
+  question: 'Why did these two restaurants go offline?',
+  found: true,
+  headline: 'Likely a power cut at one of the two',
+  lead: [text('This comes from a note.')],
+  sellers: [
+    { name: 'Prata Corner', change: [figure('640', 'sellers'), text(' fewer orders.')], title: 'Power cut', quote: 'We cannot cook.', note: 7, source: 'Message from the restaurant, Wed 25 Nov, 12:05' },
+    { name: 'Kopi Station 2', change: [figure('320', 'sellers'), text(' fewer orders.')] },
+  ],
+  caveat: 'Notes are what people wrote, not measurements.',
+  ruled_out: [{ quote: 'Heavy rain.', source: 'Operations log', why: [text('Delivery time was '), figure('28 min')] }],
+  steps: [{ question: 'Why did they go offline?', done: [text('Looked up when')], found: [text('Both on '), date('Wed 25 Nov')] }],
+  notes: [{ id: 7, title: 'No power at Prata Corner', from: 'Prata Corner', role: 'message to support', written: 'Wed 25 Nov 2026, 12:05', about: ['Prata Corner'], body: 'No electricity. We cannot cook. <b>Sorry</b>', quotes: ['We cannot cook.'], checks: ['It comes from the restaurant itself'] }],
+  receipts: [receipt],
+}
+const showWhy = (path: string, change: Partial<Reason> = {}) =>
+  render(`/answers/a/why${path}`, [
+    [['answer', 'a'], { id: 'a', question: 'Why?', kind: 'answer', understood, answer: ready, why: true }],
+    [['why', 'a'], { ...reason, ...change }],
+  ]).replaceAll('<!-- -->', '')
+
+test('only an answer that has something to look for offers to find out why', () => {
+  expect(show('/answers/a', { answer: ready, why: true })).toContain('>Find out why</button>')
+  expect(show('/answers/a', { answer: ready })).not.toContain('Find out why')
+})
+
+test('a reason quotes its note, says what it does not prove and what was ruled out', () => {
+  const html = showWhy('')
+  for (const part of [reason.headline, '640 fewer orders.', '“We cannot cook.”', 'href="/answers/a/why/notes/7"', 'No note gives a reason.', 'not measurements', 'Looked at, and ruled out', 'href="/answers/a/why/receipts/total"', 'See the 1 steps it took', 'Was this right?', 'href="/answers/a"'])
+    expect(html).toContain(part)
+  expect(showWhy('/receipts/total')).toContain('16,210 − 18,420 = −2,210')
+  expect(showWhy('/receipts/total')).toContain('href="/answers/a/why"')
+  expect(showWhy('/receipts/nope')).toContain('Page not found')
+})
+
+test('a note opens in full, with the quoted words marked', () => {
+  const html = showWhy('/notes/7')
+  expect(html).toMatch(/No electricity\. <mark[^>]*>We cannot cook\.<\/mark> &lt;b&gt;Sorry/)
+  for (const part of ['<b>Prata Corner</b>, message to support', 'It comes from the restaurant itself', 'Back to the reason']) expect(html).toContain(part)
+  expect(showWhy('/notes/8')).toContain('Page not found')
+  expect(quoted('ab cd', ['ab ', 'b cd'])).toEqual([{ text: 'ab cd', quoted: true }])
+})
+
+test('without a reason the page says what was searched and who could know', () => {
+  const html = showWhy('', { found: false, headline: 'No note says why', ask: 'the two restaurants', ruled_out: undefined })
+  for (const part of ['No note says why', 'What was searched', 'Looked up when: Both on Wed 25 Nov', 'Who could know:</b> the two restaurants.']) expect(html).toContain(part)
+  expect(html).not.toContain('Was this right?')
+  expect(html).not.toContain('What this does not prove')
+})
+
+test('a search shows each step, and when cut short what was done', () => {
+  const nothing = () => {}
+  const now = inRouter(<WhyWorking question="Q?" steps={reason.steps} onCancel={nothing} />)
+  for (const part of ['Why did they go offline?', 'Looked up when', 'Choosing the next step…', 'Cancel']) expect(now).toContain(part)
+  const cut = inRouter(<WhyStopped question="Q?" steps={reason.steps} code="ai_unavailable" onRetry={nothing} onBack={nothing} />)
+  for (const part of ['The AI service stopped responding after 1 step.', 'still right', 'Looked up when', 'Try again', 'Back to the numbers']) expect(cut).toContain(part)
+  expect(inRouter(<WhyStopped question="Q?" steps={[]} code="failed" onRetry={nothing} onBack={nothing} />)).toContain('Something went wrong. The numbers')
+})
+
 const inRouter = (page: React.ReactNode) =>
   renderToString(
     <QueryClientProvider client={new QueryClient()}>
@@ -209,7 +269,7 @@ const reply = (body: string, status = 200) => {
   })
   vi.stubGlobal('fetch', async () => new Response(stream, { status }))
   const steps: Step[] = []
-  return { steps, result: ask('/questions', {}, (s) => steps.push(s), new AbortController().signal) }
+  return { steps, result: ask<Step, Result>('/questions', {}, (s) => steps.push(s), new AbortController().signal) }
 }
 
 test('a reply is read step by step', async () => {

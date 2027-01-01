@@ -15,6 +15,7 @@ import (
 	"unpack/internal/metrics"
 	"unpack/internal/plan"
 	"unpack/internal/sample"
+	"unpack/internal/why"
 )
 
 // groups are the kinds of test question, with what each needs to ship (SPEC §6).
@@ -23,6 +24,7 @@ var groups = []evals.Group{
 	{ID: "explain", Name: "Finds the right part of the business", Total: 12, Needed: 11},
 	{ID: "refuse", Name: "Refuses when the data cannot answer", Total: 10, Needed: 10},
 	{ID: "clarify", Name: "Asks when a word has two meanings", Total: 8, Needed: 7},
+	{ID: "why", Name: "Finds the reason in the notes, or says there is none", Total: 8, Needed: 7},
 }
 
 // testCase is a question with its known answer.
@@ -32,9 +34,11 @@ type testCase struct {
 	Question string        `json:"question"`
 	Want     want          `json:"want"`
 	Figure   string        `json:"figure"`  // number: worked out apart from this code
-	Story    int           `json:"story"`   // explain: from the answer key
+	Story    int           `json:"story"`   // explain and why: from the answer key
 	Reasons  []plan.Reason `json:"reasons"` // refuse: any of these is right
-	story    sample.Story
+	// Causes is the reason behind each seller's change. One without a reason in the notes is left out.
+	Causes map[string]why.Cause `json:"causes"`
+	story  sample.Story
 }
 
 type want struct {
@@ -50,6 +54,7 @@ type want struct {
 type outcome struct {
 	reply *ask.Result
 	plan  plan.Plan
+	why   *why.Reason
 	err   error
 	took  time.Duration
 	cost  int64
@@ -62,7 +67,7 @@ func readCases(raw []byte, key []sample.Story) ([]testCase, error) {
 	}
 	for i := range cases {
 		c := &cases[i]
-		if c.Group != "explain" {
+		if c.Group != "explain" && c.Group != "why" {
 			continue
 		}
 		at := slices.IndexFunc(key, func(s sample.Story) bool { return s.ID == c.Story })
@@ -73,6 +78,11 @@ func readCases(raw []byte, key []sample.Story) ([]testCase, error) {
 		c.Want = want{Metric: metrics.CompletedOrders, Service: c.story.Service, District: c.story.District,
 			From: c.story.Week, To: weekEnd(c.story.Week)}
 		c.Figure = fmt.Sprint(c.story.After)
+		for name := range c.Causes {
+			if !slices.ContainsFunc(c.story.Sellers, func(s sample.SellerChange) bool { return s.Name == name }) {
+				return nil, fmt.Errorf("test question %s: %s is not in story %d", c.ID, name, c.Story)
+			}
+		}
 	}
 	return cases, nil
 }
@@ -96,6 +106,28 @@ func grade(c testCase, o outcome) evals.Case {
 			out.Comment = "The AI service did not answer, or gave no usable plan, twice. " + out.Comment
 		}
 		row("Reply", replies[expects], "None")
+		return out
+	}
+	if c.Group == "why" {
+		for _, s := range c.story.Sellers {
+			got := "Not searched for"
+			for _, found := range o.why.Sellers {
+				if found.Name == s.Name {
+					got = causeName(found.Cause)
+				}
+			}
+			row(s.Name, causeName(c.Causes[s.Name]), got)
+		}
+		if bad := wrong(out.Rows); bad != nil {
+			out.Note = fmt.Sprintf("%s: %s, not %s", bad.Label, bad.Got, bad.Expected)
+			out.Verdict = "The search missed the reason."
+			out.Comment = "The page would say that no note gives one."
+			if bad.Got != causeName("") {
+				out.Verdict, out.Comment = "The search gave a wrong reason.", "The note is quoted and can be opened, but a busy reader could miss the mistake."
+			}
+			return out
+		}
+		out.Passed = true
 		return out
 	}
 	if got := o.reply.Kind; got != expects {
@@ -180,8 +212,10 @@ func summarize(cases []testCase, results []outcome, last *evals.Run) evals.Run {
 	for i, c := range cases {
 		graded := grade(c, results[i])
 		out.Cases = append(out.Cases, graded)
-		took = append(took, results[i].took.Milliseconds())
-		out.CostNanoUSD += results[i].cost
+		if c.Group != "why" { // a search takes several calls; its time and cost are in the log
+			took = append(took, results[i].took.Milliseconds())
+			out.CostNanoUSD += results[i].cost
+		}
 		if graded.Passed {
 			out.Passed++
 			out.Groups[slices.IndexFunc(groups, func(g evals.Group) bool { return g.ID == c.Group })].Passed++
@@ -199,7 +233,7 @@ func summarize(cases []testCase, results []outcome, last *evals.Run) evals.Run {
 	slices.Sort(took)
 	at := func(part float64) int64 { return took[int(math.Ceil(part*float64(len(took))))-1] }
 	out.HalfMS, out.MostMS = at(0.5), at(0.95)
-	out.CostNanoUSD /= int64(len(cases))
+	out.CostNanoUSD /= int64(len(took))
 	for i := range out.Groups {
 		g := &out.Groups[i]
 		out.Ships = out.Ships && g.Passed >= g.Needed
@@ -271,6 +305,15 @@ var causes = map[answer.Cause]string{
 	answer.NotFound:       "None found",
 	"":                    "None given",
 }
+
+func causeName(c why.Cause) string {
+	if c == "" {
+		return "No reason in the notes"
+	}
+	return capital(strings.ReplaceAll(string(c), "_", " "))
+}
+
+func capital(s string) string { return strings.ToUpper(s[:1]) + s[1:] }
 
 func metricName(id metrics.ID) string {
 	d, _ := metrics.Get(id)

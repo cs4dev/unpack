@@ -45,6 +45,18 @@ CREATE TABLE hours_online (
   minutes   integer NOT NULL
 );
 
+-- What people wrote. sellers are the names of those a note is about.
+CREATE TABLE notes (
+  id         integer PRIMARY KEY,
+  written_at timestamptz NOT NULL,
+  source     text NOT NULL CHECK (source IN ('incident_log', 'operations_log', 'seller')),
+  district   text NOT NULL REFERENCES districts,
+  sellers    text[] NOT NULL,
+  title      text NOT NULL,
+  body       text NOT NULL,
+  words      tsvector NOT NULL GENERATED ALWAYS AS (to_tsvector('english', title || ' ' || body)) STORED
+);
+
 CREATE TABLE stock_checks (
   seller_id    integer NOT NULL,
   product      integer NOT NULL,

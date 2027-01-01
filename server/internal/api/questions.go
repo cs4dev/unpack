@@ -11,6 +11,7 @@ import (
 
 	"unpack/internal/ask"
 	"unpack/internal/metrics"
+	"unpack/internal/why"
 )
 
 // Asker answers questions. *ask.Service does.
@@ -18,11 +19,13 @@ type Asker interface {
 	Ask(ctx context.Context, from ask.Visitor, question string, step func(ask.Step)) (*ask.Result, error)
 	Choose(ctx context.Context, id string, metric metrics.ID, step func(ask.Step)) (*ask.Result, error)
 	Get(ctx context.Context, id string) (*ask.Result, error)
+	Why(ctx context.Context, from ask.Visitor, id string, step func(why.Step)) (*why.Reason, error)
+	Reason(ctx context.Context, id string) (*why.Reason, error)
 	Vote(ctx context.Context, from ask.Visitor, id string, yes bool, comment string) error
 }
 
 const (
-	answerTime = 40 * time.Second // the AI's two tries and the slowest question on the full set
+	answerTime = 40 * time.Second // the AI's two tries and the slowest question on the full set; a search ends itself before
 	largest    = 4 << 10          // bytes; 300 characters fit in any script
 )
 
@@ -59,6 +62,26 @@ func addQuestions(mux *http.ServeMux, asker Asker, who visitors) {
 		}
 		reply(w, http.StatusOK, result)
 	})
+	mux.HandleFunc("POST /api/answers/{id}/why", func(w http.ResponseWriter, r *http.Request) {
+		var in struct{}
+		if read(w, r, &in) { // only JSON, so that another site's form cannot start a search
+			from := who.identify(w, r)
+			inSteps(w, r, func(ctx context.Context, step func(why.Step)) (*why.Reason, error) {
+				return asker.Why(ctx, from, r.PathValue("id"), step)
+			})
+		}
+	})
+	mux.HandleFunc("GET /api/answers/{id}/why", func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), answerTime)
+		defer cancel()
+		reason, err := asker.Reason(ctx, r.PathValue("id"))
+		if err != nil {
+			status, body := failure(r, err)
+			reply(w, status, body)
+			return
+		}
+		reply(w, http.StatusOK, reason)
+	})
 	mux.HandleFunc("POST /api/answers/{id}/vote", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
 			Right   *bool  `json:"right"`
@@ -94,7 +117,7 @@ func read(w http.ResponseWriter, r *http.Request, into any) bool {
 
 // inSteps replies with one JSON object per line: each step as it is done, then {"result": …} or
 // {"error": …}. An error before the first step has its usual status code instead.
-func inSteps(w http.ResponseWriter, r *http.Request, work func(context.Context, func(ask.Step)) (*ask.Result, error)) {
+func inSteps[S, R any](w http.ResponseWriter, r *http.Request, work func(context.Context, func(S)) (*R, error)) {
 	ctx, cancel := context.WithTimeout(r.Context(), answerTime)
 	defer cancel()
 	started := false
@@ -107,7 +130,7 @@ func inSteps(w http.ResponseWriter, r *http.Request, work func(context.Context, 
 		_ = json.NewEncoder(w).Encode(v)
 		_ = http.NewResponseController(w).Flush()
 	}
-	result, err := work(ctx, func(s ask.Step) { line(s) })
+	result, err := work(ctx, func(s S) { line(s) })
 	if err != nil {
 		status, body := failure(r, err)
 		if started {

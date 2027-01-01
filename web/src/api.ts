@@ -41,9 +41,9 @@ export async function sendVote(id: string, vote: { right: boolean; comment?: str
 // A question could not be answered. The code comes from the server, or is "failed".
 export class AskError extends Error {}
 
-// Sends a question or a choice. The reply has one JSON object per line: each step as it is done,
-// then the result.
-export async function ask(path: string, body: object, onStep: (step: Step) => void, signal: AbortSignal): Promise<Result> {
+// Sends a question, a choice or a search for the reason. The reply has one JSON object per line:
+// each step as it is done, then the result.
+export async function ask<S extends object, R>(path: string, body: object, onStep: (step: S) => void, signal: AbortSignal): Promise<R> {
   const res = await fetch(`/api${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -61,7 +61,7 @@ export async function ask(path: string, body: object, onStep: (step: Step) => vo
     const lines = (rest + (value ?? '')).split('\n')
     rest = lines.pop() ?? ''
     for (const line of lines) {
-      const message: Step | { result: Result } | { error: string } = JSON.parse(line)
+      const message: S | { result: R } | { error: string } = JSON.parse(line)
       if ('result' in message) return message.result
       if ('error' in message) throw new AskError(message.error)
       onStep(message)
@@ -142,8 +142,36 @@ export type Result = {
   chosen?: { name: string; from: string }
   reason?: string
   suggestions?: { id: string; question: string }[]
+  why?: boolean // whether "Find out why" can look for a reason
 }
 export type Step = { step: 'understood' | 'measured' | 'split'; understood?: Line }
+
+// What "Find out why" found. Only the first step has the question.
+export type WhyStep = { question?: string; done: Line; found: Line }
+export type Note = {
+  id: number
+  title: string
+  from: string
+  role: string
+  written: string
+  about: string[]
+  body: string
+  quotes: string[]
+  checks: string[]
+}
+export type Reason = {
+  question: string
+  found: boolean
+  headline: string
+  lead: Line
+  sellers: { name: string; change: Line; title?: string; quote?: string; note?: number; source?: string }[]
+  caveat?: string
+  ruled_out?: { quote: string; source: string; why: Line }[]
+  steps: WhyStep[]
+  ask?: string
+  notes?: Note[]
+  receipts?: Receipt[]
+}
 
 // The map. A district whose data is incomplete has no orders, and an hour without data is null.
 export type DistrictWeek = {

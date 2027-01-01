@@ -148,12 +148,25 @@ type work struct {
 
 // Answer measures, checks and writes. The plan must come from plan.Parse.
 func (a Answerer) Answer(ctx context.Context, p plan.Plan) (*Answer, error) {
+	w, done, err := a.start(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+	defer done()
+	if err := w.run(); err != nil {
+		return nil, err
+	}
+	return w.out, nil
+}
+
+// start opens one snapshot for all queries. Call done at the end.
+func (a Answerer) start(ctx context.Context, p plan.Plan) (w *work, done func(), err error) {
 	if p.Kind != plan.Lookup && p.Kind != plan.Explain {
-		return nil, fmt.Errorf("a %q plan has nothing to measure", p.Kind)
+		return nil, nil, fmt.Errorf("a %q plan has nothing to measure", p.Kind)
 	}
 	def, ok := metrics.Get(p.Metric)
 	if !ok || p.Dates == nil {
-		return nil, errors.New("the plan has no metric or no dates")
+		return nil, nil, errors.New("the plan has no metric or no dates")
 	}
 	if len(def.Services) == 1 {
 		p.Service = def.Services[0]
@@ -161,23 +174,22 @@ func (a Answerer) Answer(ctx context.Context, p plan.Plan) (*Answer, error) {
 	// One snapshot for all queries, so loading new data halfway cannot mix two sets.
 	tx, err := a.DB.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if err != nil {
-		return nil, fmt.Errorf("start reading: %w", err)
+		return nil, nil, fmt.Errorf("start reading: %w", err)
 	}
-	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }() // nothing was written
-	w := &work{ctx: ctx, db: tx, plan: p, metric: def, results: results{}, out: &Answer{Status: Ready, Plan: p}, step: a.Step}
+	done = func() { _ = tx.Rollback(context.WithoutCancel(ctx)) } // nothing was written
+	w = &work{ctx: ctx, db: tx, plan: p, metric: def, results: results{}, out: &Answer{Status: Ready, Plan: p}, step: a.Step}
 	if w.step == nil {
 		w.step = func(Step) {}
 	}
 	if w.feeds, err = metrics.Feeds(ctx, tx); err != nil {
-		return nil, err
+		done()
+		return nil, nil, err
 	}
 	if p.District != "" && !slices.ContainsFunc(w.feeds, func(f metrics.Feed) bool { return f.District == p.District }) {
-		return nil, fmt.Errorf("%s is not in the loaded data", p.District)
+		done()
+		return nil, nil, fmt.Errorf("%s is not in the loaded data", p.District)
 	}
-	if err := w.run(); err != nil {
-		return nil, err
-	}
-	return w.out, nil
+	return w, done, nil
 }
 
 func (w *work) run() error {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -21,20 +22,23 @@ const (
 // ErrComment means the comment is too long.
 var ErrComment = errors.New("the comment is too long")
 
-// Vote records whether an answer was right. Only answers can be voted on.
+// Vote records whether an answer was right, or the reason found for it, whose id ends in whyMark.
+// Nothing else can be voted on.
 func (s *Service) Vote(ctx context.Context, from Visitor, id string, yes bool, comment string) error {
 	comment = tidy(comment)
 	if utf8.RuneCountInString(comment) > MaxComment {
 		return ErrComment
 	}
-	q, _, err := s.find(ctx, id)
-	if err != nil {
+	if about, onReason := strings.CutSuffix(id, whyMark); onReason {
+		if _, err := s.Reason(ctx, about); err != nil {
+			return err
+		}
+	} else if q, _, err := s.find(ctx, id); err != nil {
 		return err
-	}
-	if q.Plan.Kind != plan.Lookup && q.Plan.Kind != plan.Explain {
+	} else if q.Plan.Kind != plan.Lookup && q.Plan.Kind != plan.Explain {
 		return ErrNotFound
 	}
-	if err := s.Store.Vote(ctx, q.ID, from.ID, yes, comment); err != nil {
+	if err := s.Store.Vote(ctx, id, from.ID, yes, comment); err != nil {
 		return err
 	}
 	select {

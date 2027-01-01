@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"golang.org/x/sync/errgroup"
 
@@ -50,6 +51,9 @@ func TestFingerprint(t *testing.T) {
 	h := sha256.New()
 	for _, v := range s.Sellers() {
 		fmt.Fprintln(h, v.ID, v.Name, v.Service, v.District, v.Lat, v.Lon)
+	}
+	for _, n := range s.Notes() {
+		fmt.Fprintln(h, n.ID, n.At.Unix(), n.Source, n.District, n.Sellers, n.Title, n.Body)
 	}
 	fmt.Fprintln(h, s.Feeds(), parts)
 	if got := fmt.Sprintf("%x", h.Sum(nil))[:16]; got != Fingerprint {
@@ -185,6 +189,47 @@ func TestSellers(t *testing.T) {
 	square := [][]point{{{0, 0}, {10, 0}, {10, 10}, {0, 10}}}
 	if !inside(point{5, 5}, square) || inside(point{15, 5}, square) || inside(point{-5, 5}, square) {
 		t.Error("inside is wrong for a square")
+	}
+}
+
+// Volumes and planted notes of SPEC §3.
+func TestNotes(t *testing.T) {
+	small, full := newSet(t, "small"), newSet(t, "full")
+	in := map[int]Note{}
+	for _, n := range full.Notes() {
+		if _, twice := in[n.ID]; twice {
+			t.Errorf("two notes have the id %d", n.ID)
+		}
+		in[n.ID] = n
+	}
+	if n := len(in); n < 3960 || n > 4840 {
+		t.Errorf("%d notes in the full set, want about 4,400", n)
+	}
+	if n := len(small.Notes()); n < 135 || n > 165 {
+		t.Errorf("%d notes in the small set, want about 150", n)
+	}
+	titles, sellers := map[string]bool{}, map[string]Seller{}
+	for _, s := range small.Sellers() {
+		sellers[s.Name] = s
+	}
+	for _, n := range small.Notes() {
+		if !reflect.DeepEqual(n, in[n.ID]) {
+			t.Errorf("the full set has another note %d", n.ID)
+		}
+		titles[n.Title] = true
+		for _, s := range n.Sellers {
+			if sellers[s].District != n.District {
+				t.Errorf("%q names %q, who is not in %s", n.Title, s, n.District)
+			}
+		}
+	}
+	for _, n := range plantedNotes {
+		if !titles[n.title] {
+			t.Errorf("no note %q", n.title)
+		}
+		if at, err := time.ParseInLocation("2006-01-02 15:04", n.at, singapore); err != nil || at.Before(firstDay) || !at.Before(today) {
+			t.Errorf("%q has the time %s: %v", n.title, n.at, err)
+		}
 	}
 }
 

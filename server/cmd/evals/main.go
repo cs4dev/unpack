@@ -22,8 +22,12 @@ import (
 	"unpack/internal/ask"
 	"unpack/internal/config"
 	"unpack/internal/evals"
+	"unpack/internal/metrics"
+	"unpack/internal/plan"
 	"unpack/internal/sample"
 	"unpack/internal/store"
+	"unpack/internal/store/questions"
+	"unpack/internal/why"
 )
 
 //go:embed cases.json
@@ -42,6 +46,7 @@ func run() error {
 	ifChanged := flag.Bool("if-changed", false, "do nothing when the last run tested this version and may ship")
 	load := flag.Bool("load", false, "load the full data set first when it is not there (CI)")
 	out := flag.String("out", "internal/evals/latest.json", "where to save the results")
+	record := flag.String("record", "", "only save the steps of a search for each example question to this file")
 	flag.Parse()
 
 	last, err := read(*out)
@@ -72,6 +77,9 @@ func run() error {
 		return err
 	}
 	defer done()
+	if *record != "" {
+		return saveSteps(ctx, service, cases, *record)
+	}
 
 	results := make([]outcome, len(cases))
 	var wg sync.WaitGroup
@@ -173,15 +181,56 @@ func open(ctx context.Context, missing *sample.Set) (s *ask.Service, done func()
 	return &ask.Service{DB: reader, Planner: ask.NewPlanner(key)}, reader.Close, nil
 }
 
+// planOf is the question behind a search, without the AI: why did orders change in that week?
+func planOf(c testCase) plan.Plan {
+	return plan.Plan{Kind: plan.Explain, Metric: metrics.CompletedOrders, Service: c.story.Service, District: c.story.District,
+		Dates:   &plan.Range{From: c.story.Week, To: weekEnd(c.story.Week)},
+		Compare: &plan.Range{From: c.story.CompareWeek, To: weekEnd(c.story.CompareWeek)}}
+}
+
+// saveSteps makes recorded.json. It records only searches that found the known reasons.
+func saveSteps(ctx context.Context, s *ask.Service, cases []testCase, file string) error {
+	out := map[string][]why.Choice{}
+	for id, story := range map[string]int{"tampines-food-orders": 1, "woodlands-grocery-orders": 2} {
+		for _, c := range cases {
+			if c.Group != "why" || c.Story != story {
+				continue
+			}
+			r, steps, _, err := s.TryWhy(ctx, planOf(c))
+			if err != nil {
+				return fmt.Errorf("record %s: %w", id, err)
+			}
+			if graded := grade(c, outcome{why: r}); !graded.Passed {
+				return fmt.Errorf("record %s: %s", id, graded.Note)
+			}
+			out[id] = steps
+		}
+	}
+	text, err := json.MarshalIndent(out, "", "  ")
+	if err != nil {
+		return fmt.Errorf("save steps: %w", err)
+	}
+	return os.WriteFile(file, append(text, '\n'), 0o644)
+}
+
 func try(ctx context.Context, s *ask.Service, c testCase) outcome {
 	start := time.Now()
-	r, p, calls, err := s.Try(ctx, c.Question)
-	o := outcome{reply: r, plan: p, err: err, took: time.Since(start)}
-	if err != nil {
-		slog.Error("no reply", "question", c.Question, "error", err)
+	var o outcome
+	var calls []questions.Call
+	if c.Group == "why" {
+		o.why, _, calls, o.err = s.TryWhy(ctx, planOf(c))
+	} else {
+		o.reply, o.plan, calls, o.err = s.Try(ctx, c.Question)
+	}
+	o.took = time.Since(start)
+	if o.err != nil {
+		slog.Error("no reply", "question", c.Question, "error", o.err)
 	}
 	for _, call := range calls {
 		o.cost += call.CostNanoUSD
+	}
+	if c.Group == "why" {
+		slog.Info("search", "question", c.Question, "ms", o.took.Milliseconds(), "calls", len(calls), "nanousd", o.cost)
 	}
 	return o
 }

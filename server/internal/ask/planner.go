@@ -18,6 +18,7 @@ import (
 	"unpack/internal/plan"
 	"unpack/internal/store/questions"
 	"unpack/internal/trace"
+	"unpack/internal/why"
 )
 
 // The cheapest current model, to be kept only if it passes the evals (SPEC §7). Prices are in
@@ -99,8 +100,7 @@ func (p *Planner) try(ctx context.Context, question string) (plan.Plan, question
 		call.Unknown = !errors.As(err, &refused)
 		return plan.Plan{}, call, fmt.Errorf("ask the AI: %w", err)
 	}
-	call.InputTokens, call.OutputTokens = reply.Usage.InputTokens, reply.Usage.OutputTokens
-	call.CostNanoUSD = call.InputTokens*inputNanoUSD + call.OutputTokens*outputNanoUSD
+	count(&call, reply.Usage)
 	call.Outcome = "rejected"
 	switch reply.StopReason {
 	case anthropic.StopReasonRefusal: // the model's own safety rules
@@ -127,13 +127,20 @@ func (p *Planner) try(ctx context.Context, question string) (plan.Plan, question
 	return got, call, nil
 }
 
-var instructions, behavior = writeInstructions(), Behavior()
+var instructions, whyInstructions, behavior = writeInstructions(), why.Instructions(), Behavior()
 
-// Behavior changes when anything that decides how the AI reads a question changes. An eval run
+// count records what a call used.
+func count(call *questions.Call, used anthropic.Usage) {
+	call.InputTokens, call.OutputTokens = used.InputTokens, used.OutputTokens
+	call.CostNanoUSD = call.InputTokens*inputNanoUSD + call.OutputTokens*outputNanoUSD
+}
+
+// Behavior changes when anything that decides how the AI reads a question or searches for a reason changes. An eval run
 // keeps it, to show which version it tested.
 func Behavior() string {
 	format, _ := json.Marshal(plan.Schema()) // maps are written in key order
-	sum := sha256.Sum256([]byte(Model + "\n" + string(effort) + "\n" + string(format) + "\n" + instructions))
+	tools, _ := json.Marshal(why.Tools)
+	sum := sha256.Sum256([]byte(strings.Join([]string{Model, string(effort), string(format), instructions, string(whyEffort), string(tools), whyInstructions}, "\n")))
 	return hex.EncodeToString(sum[:8])
 }
 

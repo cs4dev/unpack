@@ -2,23 +2,22 @@ import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { type Answer, get, type Line, NotFoundError, type Receipt, type Result, type Table, unlessMissing } from './api'
-import { Unavailable, useAsk, Working } from './Ask'
+import { Limit, Unavailable, useAsk, Working } from './Ask'
 import { Chart } from './Chart'
 import { Layout } from './Layout'
 import { NotFound } from './NotFound'
 import { Lede, Sentence } from './Sentence'
-import { cell, Code, link, Loaded, row, Subtitle, Title } from './ui'
+import { button, cell, Code, link, Loaded, note, row, Subtitle, Title, warn } from './ui'
 import { Vote } from './Vote'
+import { useWhy, WhyStopped, WhyWorking } from './Why'
 
-const note = 'my-4.5 rounded px-4 py-3'
-const warn = `${note} bg-[#fff3d9] text-[#6b4700]`
 const plain = (line: Line) => line.map((p) => p.text).join('')
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const sellerNames = { food: 'Restaurant', groceries: 'Shop' }
 const words = ['No', 'One', 'Two', 'Three', 'Four', 'Five']
 
 // A result never changes, so it is read once.
-function useResult() {
+export function useResult() {
   const { id = '' } = useParams()
   return useQuery({
     queryKey: ['answer', id],
@@ -58,6 +57,7 @@ const Asked = ({ question }: { question: string }) => (
 function ResultPage({ result }: { result: Result }) {
   const asked = useLocation().state?.asked === true
   const choosing = useAsk()
+  const why = useWhy(result.id)
   const { answer } = result
   const choose = (choice: string) => choosing.mutate({ path: `/questions/${encodeURIComponent(result.id)}/choice`, body: { choice } })
 
@@ -70,6 +70,10 @@ function ResultPage({ result }: { result: Result }) {
         onRetry={() => choosing.variables && choosing.mutate(choosing.variables)}
       />
     )
+  if (why.isPending) return <WhyWorking question={result.question} steps={why.steps} onCancel={why.cancel} />
+  if (why.isError && why.error.message === 'limit') return <Limit />
+  if (why.isError)
+    return <WhyStopped question={result.question} steps={why.steps} code={why.error.message} onRetry={why.find} onBack={why.cancel} />
   const wide = answer?.status === 'ready' && answer.plan.kind === 'explain'
   return (
     <Layout title={answer ? plain(answer.headline) : result.question} width={wide ? 'normal' : 'narrow'}>
@@ -78,7 +82,7 @@ function ResultPage({ result }: { result: Result }) {
       <div tabIndex={-1} ref={(el) => void (asked && el?.focus())}>
         {result.kind === 'clarify' && <Clarify result={result} onChoose={choose} />}
         {result.kind === 'refuse' && <Refusal result={result} />}
-        {answer && <AnswerBody result={result} answer={answer} />}
+        {answer && <AnswerBody result={result} answer={answer} onWhy={why.find} />}
         {answer?.status === 'ready' && <Vote id={result.id} />}
       </div>
     </Layout>
@@ -126,7 +130,7 @@ function Refusal({ result }: { result: Result }) {
   )
 }
 
-function AnswerBody({ result, answer }: { result: Result; answer: Answer }) {
+function AnswerBody({ result, answer, onWhy }: { result: Result; answer: Answer; onWhy: () => void }) {
   const headline = <Title>{plain(answer.headline)}</Title>
   const [first, ...rest] = answer.lead
   if (answer.status !== 'ready')
@@ -186,8 +190,15 @@ function AnswerBody({ result, answer }: { result: Result; answer: Answer }) {
         ))}
       </p>
       {answer.caveat && (
-        <div className={warn}>
-          <b>What this does not prove.</b> <Sentence line={answer.caveat} id={result.id} />
+        <div className={`${warn} flex flex-col justify-between gap-x-7 gap-y-3.5 lg:flex-row lg:items-center`}>
+          <p className="max-w-[72ch]">
+            <b>What this does not prove.</b> <Sentence line={answer.caveat} id={result.id} />
+          </p>
+          {result.why && (
+            <button type="button" onClick={onWhy} className={`${button} shrink-0 justify-center`}>
+              Find out why
+            </button>
+          )}
         </div>
       )}
       <div className="grid gap-x-10 lg:grid-cols-2">
@@ -348,10 +359,10 @@ function Card({ receipt: r, passed }: { receipt: Receipt; passed?: string[] | nu
   )
 }
 
-const Back = ({ id }: { id: string }) => (
+export const Back = ({ id, to = 'answer' }: { id: string; to?: 'answer' | 'reason' }) => (
   <p className="mb-7 border-b border-line pb-4">
-    <Link to={`/answers/${id}`} className={link}>
-      Back to the answer
+    <Link to={`/answers/${id}${to === 'reason' ? '/why' : ''}`} className={link}>
+      Back to the {to}
     </Link>
   </p>
 )
@@ -363,55 +374,59 @@ export function ReceiptPage() {
       {(result) => {
         const receipt = result.answer?.receipts.find((r) => r.id === wanted)
         if (!receipt) return <NotFound />
-        const rows = receipt.table?.rows ?? []
-        // One row, or a last row that adds the others up, is the figure itself.
-        const total = rows.find((r) => plain(r.name) === 'Total')
-        const name = receipt.name.charAt(0).toLowerCase() + receipt.name.slice(1)
-        const title = total ? `${total.after.text.replace(' hours', '')} ${name}` : receipt.name
-        return (
-          <Layout title={title}>
-            <Back id={result.id} />
-            <div className="grid gap-x-10 gap-y-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
-              <div className="min-w-0">
-                <Title>{title}</Title>
-                {total?.before && total.change && (
-                  <p className="text-[17px] lg:text-xl">
-                    {total.before.text} before. Change: {total.change.text}.
-                  </p>
-                )}
-                {rows.length > 1 && (
-                  <div className="mt-5">
-                    <Parts table={{ rows }} first={receipt.id === 'services' ? 'Service' : sellerNames[result.answer?.plan.service ?? 'food']} dates={result.understood} />
-                  </div>
-                )}
-                {receipt.working && (
-                  <>
-                    <Subtitle>The arithmetic</Subtitle>
-                    <table className="w-full border-collapse text-[13px] tabular-nums lg:text-base">
-                      <tbody>
-                        {receipt.working.map((w) => (
-                          <tr key={w.text}>
-                            <th scope="row" className={`${cell} font-normal`}>
-                              {w.label}
-                            </th>
-                            <td className={`${cell} text-right`}>{w.text}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </>
-                )}
-                <Subtitle>Who did what</Subtitle>
-                <p className="text-muted">
-                  AI read the question and chose the metric, district and dates. Code wrote the query, did the arithmetic and filled in every number.
-                </p>
-              </div>
-              <Card receipt={receipt} passed={result.answer?.passed} />
-            </div>
-          </Layout>
-        )
+        return <ReceiptView receipt={receipt} result={result} back={<Back id={result.id} />} passed={result.answer?.passed} />
       }}
     </WithResult>
+  )
+}
+
+export function ReceiptView({ receipt, result, back, passed }: { receipt: Receipt; result: Result; back: ReactNode; passed?: string[] | null }) {
+  const rows = receipt.table?.rows ?? []
+  // One row, or a last row that adds the others up, is the figure itself.
+  const total = rows.find((r) => plain(r.name) === 'Total')
+  const name = receipt.name.charAt(0).toLowerCase() + receipt.name.slice(1)
+  const title = total ? `${total.after.text.replace(' hours', '')} ${name}` : receipt.name
+  return (
+    <Layout title={title}>
+      {back}
+      <div className="grid gap-x-10 gap-y-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+        <div className="min-w-0">
+          <Title>{title}</Title>
+          {total?.before && total.change && (
+            <p className="text-[17px] lg:text-xl">
+              {total.before.text} before. Change: {total.change.text}.
+            </p>
+          )}
+          {rows.length > 1 && (
+            <div className="mt-5">
+              <Parts table={{ rows }} first={receipt.id === 'services' ? 'Service' : sellerNames[result.answer?.plan.service ?? 'food']} dates={result.understood} />
+            </div>
+          )}
+          {receipt.working && (
+            <>
+              <Subtitle>The arithmetic</Subtitle>
+              <table className="w-full border-collapse text-[13px] tabular-nums lg:text-base">
+                <tbody>
+                  {receipt.working.map((w) => (
+                    <tr key={w.text}>
+                      <th scope="row" className={`${cell} font-normal`}>
+                        {w.label}
+                      </th>
+                      <td className={`${cell} text-right`}>{w.text}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
+          <Subtitle>Who did what</Subtitle>
+          <p className="text-muted">
+            AI read the question and chose the metric, district and dates. Code wrote the query, did the arithmetic and filled in every number.
+          </p>
+        </div>
+        <Card receipt={receipt} passed={passed} />
+      </div>
+    </Layout>
   )
 }
 

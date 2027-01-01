@@ -86,7 +86,7 @@ func Load(ctx context.Context, db *pgxpool.Pool, s *sample.Set, schema string) e
 	if _, err := c.Exec(ctx, "INSERT INTO build VALUES ($1, $2)", s.Name, Version); err != nil {
 		return fmt.Errorf("record the set: %w", err)
 	}
-	if _, err := c.Exec(ctx, "ANALYZE build, districts, sellers, orders, hours_online, stock_checks, orders_by_hour"); err != nil {
+	if _, err := c.Exec(ctx, "ANALYZE build, districts, sellers, orders, hours_online, stock_checks, notes, orders_by_hour"); err != nil {
 		return fmt.Errorf("collect statistics: %w", err)
 	}
 	// Statements sent together run as one transaction.
@@ -97,7 +97,7 @@ func Load(ctx context.Context, db *pgxpool.Pool, s *sample.Set, schema string) e
 }
 
 func fill(ctx context.Context, db *pgxpool.Pool, c *pgx.Conn, s *sample.Set, schema string) error {
-	feeds, sellers := s.Feeds(), s.Sellers()
+	feeds, sellers, notes := s.Feeds(), s.Sellers(), s.Notes()
 	if _, err := c.CopyFrom(ctx, pgx.Identifier{schema, "districts"}, []string{"name", "complete_until"},
 		pgx.CopyFromSlice(len(feeds), func(i int) ([]any, error) { return []any{feeds[i].District, feeds[i].CompleteUntil}, nil })); err != nil {
 		return fmt.Errorf("copy districts: %w", err)
@@ -108,6 +108,13 @@ func fill(ctx context.Context, db *pgxpool.Pool, c *pgx.Conn, s *sample.Set, sch
 			return []any{v.ID, v.Name, string(v.Service), v.District, float64(v.Lat) / 1e6, float64(v.Lon) / 1e6}, nil
 		})); err != nil {
 		return fmt.Errorf("copy sellers: %w", err)
+	}
+	if _, err := c.CopyFrom(ctx, pgx.Identifier{schema, "notes"}, []string{"id", "written_at", "source", "district", "sellers", "title", "body"},
+		pgx.CopyFromSlice(len(notes), func(i int) ([]any, error) {
+			n := notes[i]
+			return []any{n.ID, n.At, string(n.Source), n.District, append([]string{}, n.Sellers...), n.Title, n.Body}, nil
+		})); err != nil {
+		return fmt.Errorf("copy notes: %w", err)
 	}
 	g, ctx := errgroup.WithContext(ctx)
 	g.SetLimit(4)

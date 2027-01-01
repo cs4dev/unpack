@@ -2,36 +2,41 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import examples from '../../server/internal/ask/saved.json'
-import { type AskError, ask, type Result, type Step } from './api'
+import { ask, type Result, type Step } from './api'
 import { Layout } from './Layout'
 import { button, link, row, Subtitle, Title } from './ui'
 
 const first = examples[0]?.question ?? ''
 
-// Sends a question or a choice and opens the result. Leaving the page stops the work.
-export function useAsk() {
-  const [steps, setSteps] = useState<Step[]>([])
+// Sends something to the server and hears about each step. Leaving the page stops the work.
+export function useSteps<S extends object, R>(onSuccess: (result: R) => void) {
+  const [steps, setSteps] = useState<S[]>([])
   const running = useRef<AbortController>(null)
-  const client = useQueryClient()
-  const navigate = useNavigate()
   useEffect(() => () => running.current?.abort(), [])
-  const mutation = useMutation<Result, AskError | Error, { path: string; body: object }>({
+  const mutation = useMutation<R, Error, { path: string; body: object }>({
     mutationFn: ({ path, body }) => {
       running.current?.abort()
       running.current = new AbortController()
       setSteps([])
-      return ask(path, body, (s) => setSteps((all) => [...all, s]), running.current.signal)
+      return ask<S, R>(path, body, (s) => setSteps((all) => [...all, s]), running.current.signal)
     },
-    onSuccess: (result) => {
-      client.setQueryData(['answer', result.id], result)
-      navigate(`/answers/${result.id}`, { state: { asked: true } })
-    },
+    onSuccess,
   })
   const cancel = () => {
     running.current?.abort()
     mutation.reset()
   }
   return { ...mutation, steps, cancel }
+}
+
+// Sends a question or a choice and opens the result.
+export function useAsk() {
+  const client = useQueryClient()
+  const navigate = useNavigate()
+  return useSteps<Step, Result>((result) => {
+    client.setQueryData(['answer', result.id], result)
+    navigate(`/answers/${result.id}`, { state: { asked: true } })
+  })
 }
 
 export function AskPage() {
@@ -93,7 +98,7 @@ export function AskPage() {
   )
 }
 
-const marks = {
+export const marks = {
   done: 'left-2 top-4 h-2.5 w-1.5 rotate-45 border-r-2 border-b-2 border-[#12654d]',
   now: 'left-1 top-4 size-3 rounded-full border-2 border-brand border-t-transparent motion-safe:animate-spin',
   next: 'left-1 top-4 size-3 rounded-full border-2 border-line',
