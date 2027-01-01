@@ -1,17 +1,16 @@
-import { Route, Routes, useLocation } from 'react-router'
+import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { AnswerPage, CheckedPage, ReceiptPage } from './Answer'
 import { AskPage } from './Ask'
 import { MapPage } from './Map'
 import { MetricPage, Metrics } from './Metrics'
 import { NotFound } from './NotFound'
 import { TestCasePage, Tests } from './Tests'
-import { Welcome } from './Welcome'
 
 export function App() {
   const { key } = useLocation()
   return (
     <Routes>
-      <Route path="/" element={<Welcome />} />
+      <Route path="/" element={<Navigate to="/ask" replace />} />
       {/* A new key for each visit, so "Ask" in the navigation also starts again from /ask itself. */}
       <Route path="/ask" element={<AskPage key={key} />} />
       <Route path="/answers/:id" element={<AnswerPage />} />

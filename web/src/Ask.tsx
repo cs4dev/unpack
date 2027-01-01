@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { type ComponentProps, type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import examples from '../../server/internal/ask/saved.json'
 import { type AskError, ask, type Result, type Step } from './api'
@@ -34,39 +34,21 @@ export function useAsk() {
   return { ...mutation, steps, cancel }
 }
 
-// What a page with a question field needs. While screen is set, the page shows that instead of itself.
-export function useQuestion() {
+export function AskPage() {
   const [question, setQuestion] = useState(first)
   const asking = useAsk()
   const send = (text: string) => {
     setQuestion(text)
     asking.mutate({ path: '/questions', body: { question: text } })
   }
-  let screen: ReactNode = null
-  if (asking.isPending || asking.isSuccess) screen = <Working question={question} steps={asking.steps} onCancel={asking.cancel} />
-  else if (asking.isError && asking.error.message === 'limit') screen = <Limit />
-  else if (asking.isError) screen = <Unavailable question={question} code={asking.error.message} onRetry={() => send(question)} />
+  if (asking.isPending || asking.isSuccess) return <Working question={question} steps={asking.steps} onCancel={asking.cancel} />
+  if (asking.isError && asking.error.message === 'limit') return <Limit />
+  if (asking.isError) return <Unavailable question={question} code={asking.error.message} onRetry={() => send(question)} />
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (question.trim()) send(question)
   }
-  const field: ComponentProps<'textarea'> = {
-    maxLength: 300,
-    required: true,
-    value: question,
-    onChange: (e) => setQuestion(e.target.value),
-    onFocus: (e) => question === first && e.target.select(),
-    onKeyDown: (e) => {
-      if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) submit(e)
-    },
-  }
-  return { send, submit, field, screen }
-}
-
-export function AskPage() {
-  const { send, submit, field, screen } = useQuestion()
-  if (screen) return screen
   return (
     <Layout title="Ask" width="narrow">
       <Title>What changed in your district?</Title>
@@ -81,7 +63,14 @@ export function AskPage() {
         <textarea
           aria-label="Your question"
           rows={1}
-          {...field}
+          maxLength={300}
+          required
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          onFocus={(e) => question === first && e.target.select()}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) submit(e)
+          }}
           className="field-sizing-content min-h-11 min-w-0 flex-1 resize-none border-0 bg-transparent p-2 outline-0"
         />
         <button type="submit" className={button}>

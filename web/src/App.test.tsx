@@ -62,15 +62,6 @@ const show = (path: string, result: Partial<Result>) =>
   // React marks where one text ends and the next begins; readers do not see that.
   render(path, [[['answer', 'a'], { id: 'a', question: 'Why?', kind: 'answer', understood, ...result }]]).replaceAll('<!-- -->', '')
 
-test('the start page asks a question and leads to the map, metrics and tests', () => {
-  const html = render('/')
-  expect(html).toContain('>Why did food orders drop in Tampines last week?</textarea>')
-  expect(html).toContain('maxLength="300"')
-  for (const to of ['/map', '/metrics', '/tests']) expect(html).toContain(`href="${to}"`)
-  expect(html).toContain('figures are fictional')
-  expect(html).toContain('leave out personal details')
-})
-
 test('without the site password only the password page shows', () => {
   const at = (session?: { open: boolean }) => {
     const client = new QueryClient()
@@ -91,7 +82,7 @@ test('without the site password only the password page shows', () => {
 })
 
 test('pages offer to sign out when the site has a password', () => {
-  for (const path of ['/', '/ask', '/nowhere']) {
+  for (const path of ['/ask', '/nowhere']) {
     expect(render(path, [[['session'], { open: true, password: true }]])).toContain('Sign out')
     expect(render(path, [[['session'], { open: true, password: false }]])).not.toContain('Sign out')
   }
@@ -243,7 +234,7 @@ const orders = {
 }
 
 test('the metrics page lists metrics and links to each, from the navigation', () => {
-  expect(render('/')).toContain('href="/metrics"')
+  expect(render('/ask')).toContain('href="/metrics"')
   const html = render('/metrics', [[['metrics'], { metrics: [orders] }]])
   expect(html).toContain('href="/metrics/completed_orders"')
   expect(html).toContain('Orders delivered to the customer')

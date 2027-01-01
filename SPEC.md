@@ -6,7 +6,7 @@
 Unpack answers questions about food and grocery delivery in plain English, and every number in an answer can be opened to see how it was calculated. The user is an area ops manager. It is a demo.
 
 ## §2 Scope (v1)
-**In:** one shared site password; landing page; asking free-text questions; answers with receipts; a 3D map of the sample data with search, a replay of a day, and asking about a district; asking back, refusing, late-data warning, held-back answers; metric list and definitions; test results page; "Was this right?" votes; limits per visitor and per day; generated sample data for food and groceries; deployment with CI/CD; traces in self-hosted Langfuse.
+**In:** one shared site password; asking free-text questions; answers with receipts; a 3D map of the sample data with search, a replay of a day, and asking about a district; asking back, refusing, late-data warning, held-back answers; metric list and definitions; test results page; "Was this right?" votes; limits per visitor and per day; generated sample data for food and groceries; deployment with CI/CD; traces in self-hosted Langfuse.
 
 **Out:** personal logins and roles; real data; uploads; editing metrics in the app; follow-up questions that depend on the previous one; dark mode; live or streaming data; alerts; exports; naming any real company.
 
@@ -75,7 +75,7 @@ All under `/api`, JSON. Everything but `/session` and `/health` needs the site p
 Go API, Postgres, React with TypeScript, TanStack Query, Three.js (map page only, loaded when opened) over the OneMap Grey basemap, with district outlines from data.gov.sg shipped in the app, Tailwind and Preline UI. Claude API, starting with the cheapest model that passes the evals. Langfuse, self-hosted, through OpenTelemetry. Docker Compose behind Caddy, at `unpack.cs4dev.io`. GitHub Actions.
 
 ## §8 Acceptance criteria
-- **AC-1** The landing page takes a question, with an example filled in that opens an answer with its receipts in one click, and leads to the map, the metrics and the test results. [screen: welcome]
+- **AC-1** The site opens on the Ask page, with an example filled in that opens an answer with its receipts in one click. The map, the metrics and the test results are in its navigation. [screen: ask]
 - **AC-2** A typed question or an example shows how it was understood, then a result. Results arrive within 10 seconds for 95% of test questions. [screen: ask, working]
 - **AC-3** The Tampines food and Woodlands grocery questions give exactly the figures in the mockup, and each says what the data does not prove. [screen: answer, answer-grocery]
 - **AC-4** Every figure in an answer opens a receipt with metric, filters, dates, data freshness and query. Running that query gives the same figure. [screen: receipt-orders, receipt-hours, receipt-ruled-out]
@@ -102,8 +102,8 @@ Go API, Postgres, React with TypeScript, TanStack Query, Three.js (map page only
 - **AC-26** The selected district's label on the map offers "Zoom in", which fills the map with that district; "Zoom out" shows all districts again. Selecting another district while zoomed moves to it. Zooming changes no figure. [screen: map]
 - **AC-27** Zoomed in, the map is flat and shows OneMap streets, sharp down to street names, with the district's outline and its stores as pins. It can be panned and zoomed further. Pins that are close together group until zoomed in. Choosing a pin shows the store's name, orders and change, and the stores with the biggest change are labelled. The stores are also in a list that works by keyboard. If the streets fail to load, the outline and pins still work. [screen: map]
 - **AC-28** The zoomed map says that stores and their positions are made up. Store names come only from the generator's made-up names, with no known brand among them. [screen: map]
-- **AC-29** Every address first asks for the site password, and then opens the page asked for. A wrong password says so and lets the visitor try again; an eye button shows or hides what is typed. No data of Unpack can be read without the password, guesses are slowed down, and the password is never stored or logged. "Sign out" at the bottom of every page returns to the password. [screen: password, password-wrong, welcome]
-- **AC-30** On phones, only the icon stands above the form, for the password and for the question. [screen: password, welcome]
+- **AC-29** Every address first asks for the site password, and then opens the page asked for. A wrong password says so and lets the visitor try again; an eye button shows or hides what is typed. No data of Unpack can be read without the password, guesses are slowed down, and the password is never stored or logged. "Sign out" at the bottom of every page returns to the password. [screen: password, password-wrong]
+- **AC-30** On phones, only the icon stands above the password form. [screen: password]
 
 
 ## §9 Glossary
