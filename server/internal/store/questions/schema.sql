@@ -30,3 +30,22 @@ CREATE TABLE IF NOT EXISTS daily_counts (
   amount bigint NOT NULL CHECK (amount >= 0),
   PRIMARY KEY (day, name, who)
 );
+
+-- The last trace in Langfuse of each question that was answered. Example questions have one too.
+CREATE TABLE IF NOT EXISTS traces (
+  question_id text PRIMARY KEY,
+  trace_id    text NOT NULL,
+  traced_at   timestamptz NOT NULL DEFAULT now()
+);
+
+-- "Was this right?" One vote for each visitor and answer.
+CREATE TABLE IF NOT EXISTS votes (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(), -- also the id of the score in Langfuse, which must not name the visitor
+  question_id text NOT NULL,
+  visitor     text NOT NULL, -- the random id in their cookie
+  yes         boolean NOT NULL,
+  comment     text NOT NULL,
+  voted_at    timestamptz NOT NULL DEFAULT now(),
+  sent        boolean NOT NULL DEFAULT false, -- whether Langfuse has it
+  UNIQUE (question_id, visitor)
+);

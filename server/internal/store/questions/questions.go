@@ -24,8 +24,8 @@ var schemaSQL string
 
 // Store reads and writes them.
 type Store struct {
-	db                              *pgxpool.Pool
-	questions, aiCalls, dailyCounts string // table names, quoted
+	db                                             *pgxpool.Pool
+	questions, aiCalls, dailyCounts, traces, votes string // table names, quoted
 }
 
 // Question is one question with its result. Answer is nil when there is none to give.
@@ -68,7 +68,7 @@ func Open(ctx context.Context, db *pgxpool.Pool, schema string) (*Store, error) 
 		return nil, fmt.Errorf("prepare %s: %w", schema, err)
 	}
 	table := func(t string) string { return pgx.Identifier{schema, t}.Sanitize() }
-	return &Store{db, table("questions"), table("ai_calls"), table("daily_counts")}, nil
+	return &Store{db, table("questions"), table("ai_calls"), table("daily_counts"), table("traces"), table("votes")}, nil
 }
 
 // Save keeps a question. Saving the same id again changes nothing.

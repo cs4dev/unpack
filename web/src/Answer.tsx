@@ -8,6 +8,7 @@ import { Layout } from './Layout'
 import { NotFound } from './NotFound'
 import { Lede, Sentence } from './Sentence'
 import { cell, Code, link, Loaded, row, Subtitle, Title } from './ui'
+import { Vote } from './Vote'
 
 const note = 'my-4.5 rounded px-4 py-3'
 const warn = `${note} bg-[#fff3d9] text-[#6b4700]`
@@ -78,6 +79,7 @@ function ResultPage({ result }: { result: Result }) {
         {result.kind === 'clarify' && <Clarify result={result} onChoose={choose} />}
         {result.kind === 'refuse' && <Refusal result={result} />}
         {answer && <AnswerBody result={result} answer={answer} />}
+        {answer?.status === 'ready' && <Vote id={result.id} />}
       </div>
     </Layout>
   )

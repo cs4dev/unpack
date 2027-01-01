@@ -3,6 +3,7 @@ package ask
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"strings"
 
 	"unpack/internal/answer"
@@ -10,7 +11,7 @@ import (
 )
 
 // endTrace records what a question led to. Nothing in a trace says who asked.
-func endTrace(ctx context.Context, span trace.Span, r *Result, err error) {
+func (s *Service) endTrace(ctx context.Context, span trace.Span, r *Result, err error) {
 	switch {
 	case ctx.Err() != nil:
 		span.End(nil, trace.Warning, "the visitor left, or it took too long")
@@ -30,6 +31,11 @@ func endTrace(ctx context.Context, span trace.Span, r *Result, err error) {
 			out["reason"] = r.Reason
 		}
 		span.End(out, trace.Normal, "")
+		if id := span.TraceID(); id != "" { // a vote on this answer goes there
+			if err := s.Store.SetTrace(ctx, r.ID, id); err != nil {
+				slog.WarnContext(ctx, "a vote cannot reach its trace", "error", err)
+			}
+		}
 	}
 }
 

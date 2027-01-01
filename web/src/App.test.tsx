@@ -106,6 +106,14 @@ test('an answer links each figure to its receipt and says what it does not prove
   expect(html).toMatch(/Also changed in the same period<\/h2><p>Voucher use\./)
 })
 
+test('only an answer with figures asks whether it was right', () => {
+  const asks = (result: Partial<Result>) => show('/answers/a', result).includes('Was this right?')
+  expect(asks({ answer: ready })).toBe(true)
+  expect(asks({ answer: { ...ready, plan: { ...ready.plan, kind: 'lookup' } } })).toBe(true)
+  expect(asks({ answer: { ...ready, status: 'late' } })).toBe(false)
+  expect(asks({ kind: 'refuse', reason: 'No.' })).toBe(false)
+})
+
 test('a receipt shows its arithmetic, query and checks', () => {
   const html = show('/answers/a/receipts/total', { answer: ready })
   expect(html).toContain('16,210 completed orders')

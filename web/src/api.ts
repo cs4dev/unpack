@@ -27,6 +27,17 @@ export async function signOut() {
   if (!res.ok) throw new Error('failed')
 }
 
+// Says whether an answer was right. A later vote replaces the earlier one.
+export async function sendVote(id: string, vote: { right: boolean; comment?: string }) {
+  const res = await fetch(`/api/answers/${encodeURIComponent(id)}/vote`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(vote),
+  })
+  checkDoor(res)
+  if (!res.ok) throw new Error('failed')
+}
+
 // A question could not be answered. The code comes from the server, or is "failed".
 export class AskError extends Error {}
 

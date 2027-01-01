@@ -93,7 +93,8 @@ func run() error {
 	if cfg.AnthropicKey == "" {
 		slog.Warn("ANTHROPIC_API_KEY is not set: only the example questions can be answered")
 	}
-	asker := &ask.Service{DB: reader, Store: store, Planner: ask.NewPlanner(cfg.AnthropicKey)}
+	asker := &ask.Service{DB: reader, Store: store, Planner: ask.NewPlanner(cfg.AnthropicKey), Voted: make(chan struct{}, 1)}
+	go asker.Housekeep(ctx, trace.Langfuse{URL: cfg.LangfuseURL, Key: cfg.LangfuseKey})
 
 	srv := &http.Server{
 		Addr:              cfg.Addr,

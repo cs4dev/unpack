@@ -45,6 +45,16 @@ func (fakeAsker) Get(_ context.Context, id string) (*ask.Result, error) {
 	return &ask.Result{ID: id}, nil
 }
 
+func (fakeAsker) Vote(_ context.Context, from ask.Visitor, id string, _ bool, comment string) error {
+	switch {
+	case id != "known" || from.ID == "":
+		return ask.ErrNotFound
+	case comment == "too long":
+		return ask.ErrComment
+	}
+	return nil
+}
+
 func TestQuestions(t *testing.T) {
 	const asJSON = "application/json"
 	for _, c := range []struct {
@@ -64,6 +74,11 @@ func TestQuestions(t *testing.T) {
 		{"choice", "POST", "/api/questions/q/choice", asJSON, `{"choice":"net_gmv"}`, 200, `{"result":{"id":"q~net_gmv"`},
 		{"choice not offered", "POST", "/api/questions/q/choice", asJSON, `{"choice":"hours_online"}`, 400, `{"error":"not_offered"}`},
 		{"answer", "GET", "/api/answers/known", "", "", 200, `{"id":"known"`},
+		{"vote", "POST", "/api/answers/known/vote", asJSON, `{"right":false,"comment":"wrong shop"}`, 204, ""},
+		{"vote without yes or no", "POST", "/api/answers/known/vote", asJSON, `{}`, 400, `{"error":"bad_vote"}`},
+		{"vote with a long comment", "POST", "/api/answers/known/vote", asJSON, `{"right":false,"comment":"too long"}`, 400, `{"error":"bad_vote"}`},
+		{"vote on nothing", "POST", "/api/answers/nope/vote", asJSON, `{"right":true}`, 404, `{"error":"not_found"}`},
+		{"vote from another site's form", "POST", "/api/answers/known/vote", "text/plain", `{"right":true}`, 415, `{"error"`},
 		{"no such answer", "GET", "/api/answers/nope", "", "", 404, `{"error":"not_found"}`},
 	} {
 		r := httptest.NewRequest(c.method, c.path, strings.NewReader(c.body))

@@ -30,9 +30,7 @@ func Open(ctx context.Context, url, key, version string) (stop func(context.Cont
 	otel.SetErrorHandler(otel.ErrorHandlerFunc(func(err error) { slog.Warn("traces were not sent", "error", err) }))
 	exporter, err := otlptracehttp.New(ctx,
 		otlptracehttp.WithEndpointURL(strings.TrimRight(url, "/")+"/api/public/otel/v1/traces"),
-		otlptracehttp.WithHeaders(map[string]string{
-			"Authorization": "Bearer " + key, "langfuse-project-id": Project, "x-langfuse-ingestion-version": "4",
-		}),
+		otlptracehttp.WithHeaders(headers(key)),
 		otlptracehttp.WithTimeout(5*time.Second))
 	if err != nil {
 		return nil, fmt.Errorf("prepare traces: %w", err)
@@ -87,6 +85,14 @@ func Start(ctx context.Context, kind Kind, name string, input any) (context.Cont
 	s.set("langfuse.observation.type", string(kind))
 	s.set("langfuse.observation.input", input)
 	return ctx, s
+}
+
+// TraceID is the trace the span is in, or empty when nothing is recorded.
+func (s Span) TraceID() string {
+	if !s.span.SpanContext().IsSampled() {
+		return ""
+	}
+	return s.span.SpanContext().TraceID().String()
 }
 
 // Note adds a detail that Langfuse can filter by.

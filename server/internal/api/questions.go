@@ -18,6 +18,7 @@ type Asker interface {
 	Ask(ctx context.Context, from ask.Visitor, question string, step func(ask.Step)) (*ask.Result, error)
 	Choose(ctx context.Context, id string, metric metrics.ID, step func(ask.Step)) (*ask.Result, error)
 	Get(ctx context.Context, id string) (*ask.Result, error)
+	Vote(ctx context.Context, from ask.Visitor, id string, yes bool, comment string) error
 }
 
 const (
@@ -57,6 +58,25 @@ func addQuestions(mux *http.ServeMux, asker Asker, who visitors) {
 			return
 		}
 		reply(w, http.StatusOK, result)
+	})
+	mux.HandleFunc("POST /api/answers/{id}/vote", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Right   *bool  `json:"right"`
+			Comment string `json:"comment"`
+		}
+		if !read(w, r, &in) {
+			return
+		}
+		if in.Right == nil {
+			reply(w, http.StatusBadRequest, map[string]string{"error": "bad_vote"})
+			return
+		}
+		if err := asker.Vote(r.Context(), who.identify(w, r), r.PathValue("id"), *in.Right, in.Comment); err != nil {
+			status, body := failure(r, err)
+			reply(w, status, body)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 	})
 }
 
@@ -110,6 +130,8 @@ func failure(r *http.Request, err error) (int, map[string]string) {
 		return known(http.StatusServiceUnavailable, "cancelled")
 	case errors.Is(err, ask.ErrQuestion):
 		return known(http.StatusBadRequest, "bad_question")
+	case errors.Is(err, ask.ErrComment):
+		return known(http.StatusBadRequest, "bad_vote")
 	case errors.Is(err, ask.ErrChoice):
 		return known(http.StatusBadRequest, "not_offered")
 	case errors.Is(err, ask.ErrNotFound):

@@ -90,6 +90,8 @@ type Service struct {
 	DB      answer.Beginner
 	Store   *questions.Store
 	Planner *Planner
+	// Voted tells Housekeep that there is a vote to send. It needs room for one.
+	Voted chan struct{}
 }
 
 //go:embed saved.json
@@ -146,7 +148,7 @@ func (s *Service) Ask(ctx context.Context, from Visitor, text string, step func(
 		return nil, ErrQuestion
 	}
 	ctx, span := trace.Start(ctx, trace.Chain, "question", text)
-	defer func() { endTrace(ctx, span, r, err) }()
+	defer func() { s.endTrace(ctx, span, r, err) }()
 	if q, ok := findSaved(func(q questions.Question) bool { return strings.EqualFold(q.Question, text) }); ok {
 		return s.finish(ctx, q, step)
 	}
@@ -177,7 +179,7 @@ func (s *Service) Try(ctx context.Context, text string) (*Result, plan.Plan, []q
 // Choose continues a question that was asked back.
 func (s *Service) Choose(ctx context.Context, id string, metric metrics.ID, step func(Step)) (r *Result, err error) {
 	ctx, span := trace.Start(ctx, trace.Chain, "choice", map[string]string{"question": id, "choice": string(metric)})
-	defer func() { endTrace(ctx, span, r, err) }()
+	defer func() { s.endTrace(ctx, span, r, err) }()
 	q, isSaved, err := s.find(ctx, id)
 	if err != nil {
 		return nil, err

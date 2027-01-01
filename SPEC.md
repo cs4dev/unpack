@@ -1,6 +1,6 @@
 # SPEC — Unpack
 
-> What it must do. Comments in the code and the tests refer to these sections. Labels such as `[screen: map]` name the screens in the design mockup, which is not in this repository. Votes (AC-13) are not built yet.
+> What it must do. Comments in the code and the tests refer to these sections. Labels such as `[screen: map]` name the screens in the design mockup, which is not in this repository.
 
 ## §1 Purpose
 Unpack answers questions about food and grocery delivery in plain English, and every number in an answer can be opened to see how it was calculated. The user is an area ops manager. It is a demo.
