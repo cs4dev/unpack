@@ -2,7 +2,7 @@
 
 Ask why food or grocery delivery orders moved, in plain English. Every number in the answer has a receipt: open it to see the metric, the filters, the dates and the exact SQL.
 
-**Live demo:** [unpack.cs4dev.io](https://unpack.cs4dev.io). No sign-in needed.
+**Live demo:** [unpack.cs4dev.io](https://unpack.cs4dev.io). It opens with a password, which I share on request.
 
 Restaurants, shops, orders and figures are made up. The districts and the map are Singapore's.
 
@@ -70,6 +70,8 @@ For all 12 million orders, as in the live demo (about a minute and 3 GB):
 set -a; . ./.env; set +a
 go run -C server ./cmd/generate -set full
 ```
+
+To put it on the internet behind a password, set a hash of one in `SITE_PASSWORD_HASH`. `scripts/set-password.sh local` asks for the password and does that; `off` lets everyone in.
 
 ## Test it
 

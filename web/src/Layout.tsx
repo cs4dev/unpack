@@ -18,6 +18,15 @@ const widths = {
   map: 'w-[92%] max-w-[1160px]',
 }
 
+export const Mark = ({ className }: { className: string }) => (
+  <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+    <path
+      className={className}
+      d="M1 7 10 3 17 7 24 3 33 7 26 12 33 17 24 22 17 17 10 22 1 17 8 12Z M5 21 10 24 16 20 16 33 5 27ZM18 20 24 24 29 21V27L18 33Z"
+    />
+  </svg>
+)
+
 export function Layout({ title, width = 'normal', children }: { title: string; width?: keyof typeof widths; children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col">
@@ -25,12 +34,7 @@ export function Layout({ title, width = 'normal', children }: { title: string; w
       <header className="border-b border-line">
         <nav aria-label="Main" className={`${bar} py-4`}>
           <Link to="/" className="mr-1 flex basis-full items-center sm:basis-auto gap-1.5 text-[22px] sm:mr-6 sm:gap-2 sm:text-[26px] font-bold tracking-tight">
-            <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
-              <path
-                className="fill-brand"
-                d="M1 7 10 3 17 7 24 3 33 7 26 12 33 17 24 22 17 17 10 22 1 17 8 12Z M5 21 10 24 16 20 16 33 5 27ZM18 20 24 24 29 21V27L18 33Z"
-              />
-            </svg>
+            <Mark className="fill-brand" />
             Unpack
           </Link>
           {pages.map((p) => (

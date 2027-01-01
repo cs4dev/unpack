@@ -69,7 +69,7 @@ func TestQuestions(t *testing.T) {
 		r := httptest.NewRequest(c.method, c.path, strings.NewReader(c.body))
 		r.Header.Set("Content-Type", c.kind)
 		w := httptest.NewRecorder()
-		New(fakeDB{}, nil, fakeAsker{}, "secret key", t.TempDir(), "test").ServeHTTP(w, r)
+		New(fakeDB{}, nil, fakeAsker{}, everyone(t), "secret key", t.TempDir(), "test").ServeHTTP(w, r)
 		if w.Code != c.status || !strings.HasPrefix(w.Body.String(), c.want) || strings.Contains(w.Body.String(), "secret") {
 			t.Errorf("%s: got %d %q", c.name, w.Code, w.Body)
 		}

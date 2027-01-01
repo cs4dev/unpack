@@ -1,14 +1,26 @@
 // Reads JSON from the server. A missing page is told apart from a failure.
 export class NotFoundError extends Error {}
 
+// The site password was changed, or the month is over. Loading the page again asks for it.
+const checkDoor = (res: Response) => {
+  if (res.status === 401) location.reload()
+}
+
 export async function get<T>(path: string): Promise<T> {
   const res = await fetch(`/api${path}`)
+  checkDoor(res)
   if (res.status === 404) throw new NotFoundError(path)
   if (!res.ok) throw new Error(`${path} failed: ${res.status}`)
   return res.json()
 }
 
 export const unlessMissing = (failures: number, error: Error) => !(error instanceof NotFoundError) && failures < 3
+
+// Lets the browser in for 30 days. The error's message is the server's code, or "failed".
+export async function signIn(password: string) {
+  const res = await fetch('/api/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) })
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? 'failed')
+}
 
 // A question could not be answered. The code comes from the server, or is "failed".
 export class AskError extends Error {}
@@ -22,6 +34,7 @@ export async function ask(path: string, body: object, onStep: (step: Step) => vo
     body: JSON.stringify(body),
     signal,
   })
+  checkDoor(res)
   if (!res.ok || !res.body) {
     const reply = await res.json().catch(() => ({}))
     throw new AskError(reply.error ?? 'failed')

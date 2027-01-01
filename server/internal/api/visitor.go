@@ -31,12 +31,17 @@ func (v visitors) identify(w http.ResponseWriter, r *http.Request) ask.Visitor {
 		}
 	}
 	who.ID = rand.Text()
-	http.SetCookie(w, &http.Cookie{
-		Name: visitorCookie, Value: who.ID + "." + v.hash("visitor", who.ID), Path: "/api",
+	http.SetCookie(w, lasting(r, visitorCookie, who.ID+"."+v.hash("visitor", who.ID)))
+	return who
+}
+
+// lasting is a cookie for 30 days that scripts cannot read.
+func lasting(r *http.Request, name, value string) *http.Cookie {
+	return &http.Cookie{
+		Name: name, Value: value, Path: "/api",
 		MaxAge: int((30 * 24 * time.Hour).Seconds()), HttpOnly: true, SameSite: http.SameSiteLaxMode,
 		Secure: behindProxy(r) && r.Header.Get("X-Forwarded-Proto") == "https",
-	})
-	return who
+	}
 }
 
 func (v visitors) hash(parts ...string) string {

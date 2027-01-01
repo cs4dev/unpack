@@ -18,7 +18,7 @@ import (
 func TestMap(t *testing.T) {
 	ctx := context.Background()
 	_, reader, _ := storetest.Load(t, "api_test")
-	site := New(fakeDB{}, reader, fakeAsker{}, "secret key", t.TempDir(), "test")
+	site := New(fakeDB{}, reader, fakeAsker{}, everyone(t), "secret key", t.TempDir(), "test")
 	get := func(path string, into any) int {
 		t.Helper()
 		w := httptest.NewRecorder()

@@ -14,6 +14,16 @@ type fakeDB struct{ err error }
 
 func (f fakeDB) Ping(context.Context) error { return f.err }
 
+// everyone is a door without a password.
+func everyone(t *testing.T) *Door {
+	t.Helper()
+	d, err := NewDoor(NoPassword, "secret key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
 func TestRoutes(t *testing.T) {
 	root := t.TempDir()
 	dir := filepath.Join(root, "web")
@@ -47,7 +57,7 @@ func TestRoutes(t *testing.T) {
 		{"app route", "/map", nil, 200, "the app"},
 	} {
 		w := httptest.NewRecorder()
-		New(fakeDB{c.db}, nil, fakeAsker{}, "secret key", dir, "test").ServeHTTP(w, httptest.NewRequest("GET", c.path, nil))
+		New(fakeDB{c.db}, nil, fakeAsker{}, everyone(t), "secret key", dir, "test").ServeHTTP(w, httptest.NewRequest("GET", c.path, nil))
 		if w.Code != c.status || !strings.Contains(w.Body.String(), c.body) {
 			t.Errorf("%s: got %d %q", c.name, w.Code, w.Body)
 		}

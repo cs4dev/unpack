@@ -17,9 +17,10 @@ import (
 type Pinger interface{ Ping(context.Context) error }
 
 // New returns the handler for the whole site. data is the sample data, read only. The secret signs the visitor cookie.
-func New(db Pinger, data metrics.Querier, asker Asker, secret, webDir, version string) http.Handler {
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
+// The door is shut for everything under /api but the health check and the password itself.
+func New(db Pinger, data metrics.Querier, asker Asker, door *Door, secret, webDir, version string) http.Handler {
+	site, mux := http.NewServeMux(), http.NewServeMux()
+	site.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()
 		status, database := http.StatusOK, "ok"
@@ -49,8 +50,10 @@ func New(db Pinger, data metrics.Querier, asker Asker, secret, webDir, version s
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		reply(w, http.StatusNotFound, map[string]string{"error": "not found"})
 	})
-	mux.Handle("/", web(webDir))
-	return mux
+	door.addSession(site)
+	site.Handle("/api/", door.guard(mux))
+	site.Handle("/", web(webDir))
+	return site
 }
 
 // web serves built files. Any other path gets index.html, and the app shows its page or "not found".

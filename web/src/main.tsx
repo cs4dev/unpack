@@ -3,6 +3,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import { App } from './App'
+import { Door } from './Door'
 import './app.css'
 
 const root = document.getElementById('root')
@@ -12,7 +13,9 @@ createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={new QueryClient()}>
       <BrowserRouter>
-        <App />
+        <Door>
+          <App />
+        </Door>
       </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,

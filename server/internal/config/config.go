@@ -17,6 +17,8 @@ type Config struct {
 	AnthropicKey string
 	// LimitsSecret signs the visitor cookie and hides network addresses.
 	LimitsSecret string
+	// SitePassword is the hash of the password that opens the site, or "off". Nobody is let in by a missing setting.
+	SitePassword string
 	WebDir       string
 	Version      string
 }
@@ -72,6 +74,7 @@ func Load() (Config, error) {
 		ReaderURL:    reader,
 		AnthropicKey: AnthropicKey(),
 		LimitsSecret: need(&errs, "LIMITS_SECRET"),
+		SitePassword: need(&errs, "SITE_PASSWORD_HASH"),
 		WebDir:       need(&errs, "WEB_DIR"),
 		Version:      or("VERSION", "dev"),
 	}

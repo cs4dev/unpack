@@ -3,6 +3,7 @@ import { renderToString } from 'react-dom/server'
 import { StaticRouter } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 import { App } from './App'
+import { Door } from './Door'
 import { Limit, Unavailable, Working } from './Ask'
 import { type Answer, ask, type Line, type Piece, type Result, type Step } from './api'
 import { gap } from './Chart'
@@ -61,12 +62,32 @@ const show = (path: string, result: Partial<Result>) =>
   // React marks where one text ends and the next begins; readers do not see that.
   render(path, [[['answer', 'a'], { id: 'a', question: 'Why?', kind: 'answer', understood, ...result }]]).replaceAll('<!-- -->', '')
 
-test('the start page shows the sample answer with its receipt and opens the demo', () => {
-  const html = render('/', [[['answer', 'tampines-food-orders'], { id: 'tampines-food-orders', question: 'Why?', kind: 'answer', answer: ready }]])
-  expect(html).toContain('href="/ask"')
-  expect(html).toContain('/answers/tampines-food-orders/receipts/sellers')
-  expect(html.replaceAll('<!-- -->', '')).toContain('16,210 − 18,420 = −2,210 orders')
-  expect(html).toContain('Complete through')
+test('the start page asks a question and leads to the map, metrics and tests', () => {
+  const html = render('/')
+  expect(html).toContain('>Why did food orders drop in Tampines last week?</textarea>')
+  expect(html).toContain('maxLength="300"')
+  for (const to of ['/map', '/metrics', '/tests']) expect(html).toContain(`href="${to}"`)
+  expect(html).toContain('figures are fictional')
+  expect(html).toContain('leave out personal details')
+})
+
+test('without the site password only the password page shows', () => {
+  const at = (session?: { open: boolean }) => {
+    const client = new QueryClient()
+    if (session) client.setQueryData(['session'], session)
+    return renderToString(
+      <QueryClientProvider client={client}>
+        <Door>the page asked for</Door>
+      </QueryClientProvider>,
+    )
+  }
+  expect(at()).toBe('')
+  expect(at({ open: true })).toBe('the page asked for')
+  const html = at({ open: false })
+  expect(html).not.toContain('the page asked for')
+  expect(html).toContain('type="password"')
+  expect(html).toContain('aria-label="Show password"')
+  expect(html).toContain('figures are fictional')
 })
 
 test('the ask page offers the examples', () => {

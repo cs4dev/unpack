@@ -15,6 +15,10 @@ for name in READER_PASSWORD LIMITS_SECRET; do
     echo "Added $name to .env"
   fi
 done
+if ! grep -q "^SITE_PASSWORD_HASH=." .env; then
+  echo "SITE_PASSWORD_HASH=off" >> .env
+  echo "Added SITE_PASSWORD_HASH to .env: no password on this computer"
+fi
 pnpm -C web install --frozen-lockfile
 (cd server && go mod download)
 [ "${1:-}" = "--no-db" ] || docker compose up -d --wait db
