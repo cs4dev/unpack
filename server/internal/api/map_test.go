@@ -43,7 +43,7 @@ func TestMap(t *testing.T) {
 			t.Fatalf("got %+v", week)
 		}
 		for _, d := range week.Districts {
-			r, err := asker.Ask(ctx, ask.Visitor{}, d.Question, func(ask.Step) {})
+			r, err := asker.Ask(ctx, ask.Visitor{}, d.Question, "", func(ask.Step) {})
 			if err != nil {
 				t.Errorf("%s: %v", d.Question, err)
 				continue

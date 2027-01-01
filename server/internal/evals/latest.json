@@ -1,10 +1,10 @@
 {
- "ran_at": "2027-01-01T15:00:10Z",
+ "ran_at": "2027-01-01T15:43:03Z",
  "model": "claude-haiku-5-5",
- "behavior": "e676622f93842da1-fd5bd8de",
- "passed": 68,
- "total": 68,
- "before": 60,
+ "behavior": "871a9a8f7f72e6f3-44a9c9d9",
+ "passed": 76,
+ "total": 76,
+ "before": 68,
  "ships": true,
  "groups": [
   {
@@ -44,12 +44,20 @@
    "name": "Finds the reason in the notes, or says there is none",
    "passed": 8,
    "total": 8,
+   "needed": 7,
+   "before": 8
+  },
+  {
+   "id": "follow",
+   "name": "Remembers the question before, when it should",
+   "passed": 8,
+   "total": 8,
    "needed": 7
   }
  ],
- "half_ms": 1098,
- "most_ms": 3026,
- "cost_nanousd": 331988,
+ "half_ms": 1124,
+ "most_ms": 3509,
+ "cost_nanousd": 339451,
  "cases": [
   {
    "id": "how-many-food-orders-did-tampines-have-last",
@@ -2493,6 +2501,310 @@
      "label": "Basket Hub Tanglin",
      "expected": "No reason in the notes",
      "got": "No reason in the notes",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "follow-groceries-there",
+   "group": "follow",
+   "question": "and groceries there? (after “Why did food orders drop in Tampines last week?”)",
+   "passed": true,
+   "rows": [
+    {
+     "label": "What it does",
+     "expected": "Explains the change",
+     "got": "Explains the change",
+     "wrong": false
+    },
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Groceries",
+     "got": "Groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Tampines",
+     "got": "Tampines",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 23 to Sun 29 Nov",
+     "got": "Mon 23 to Sun 29 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "3,710",
+     "got": "3,710",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "follow-week-before-that",
+   "group": "follow",
+   "question": "how about the week before that (after “Why did grocery orders change in Tampines last week?”)",
+   "passed": true,
+   "rows": [
+    {
+     "label": "What it does",
+     "expected": "Explains the change",
+     "got": "Explains the change",
+     "wrong": false
+    },
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Groceries",
+     "got": "Groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Tampines",
+     "got": "Tampines",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 16 to Sun 22 Nov",
+     "got": "Mon 16 to Sun 22 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "3,684",
+     "got": "3,684",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "follow-same-for-woodlands",
+   "group": "follow",
+   "question": "Same for Woodlands please (after “Why did food orders drop in Tampines last week?”)",
+   "passed": true,
+   "rows": [
+    {
+     "label": "What it does",
+     "expected": "Explains the change",
+     "got": "Explains the change",
+     "wrong": false
+    },
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Woodlands",
+     "got": "Woodlands",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 23 to Sun 29 Nov",
+     "got": "Mon 23 to Sun 29 Nov",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "follow-bedok-why",
+   "group": "follow",
+   "question": "why? (after “How many food orders did Bedok have from 16 to 22 November?”)",
+   "passed": true,
+   "rows": [
+    {
+     "label": "What it does",
+     "expected": "Explains the change",
+     "got": "Explains the change",
+     "wrong": false
+    },
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Bedok",
+     "got": "Bedok",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 16 to Sun 22 Nov",
+     "got": "Mon 16 to Sun 22 Nov",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "follow-delivery-time",
+   "group": "follow",
+   "question": "what about delivery time? (after “Why did food orders drop in Tampines last week?”)",
+   "passed": true,
+   "rows": [
+    {
+     "label": "What it does",
+     "expected": "Explains the change",
+     "got": "Explains the change",
+     "wrong": false
+    },
+    {
+     "label": "Metric",
+     "expected": "Delivery time",
+     "got": "Delivery time",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Tampines",
+     "got": "Tampines",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 23 to Sun 29 Nov",
+     "got": "Mon 23 to Sun 29 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "28 min",
+     "got": "28 min",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "follow-net-gmv-october",
+   "group": "follow",
+   "question": "and in October (after “What was food GMV in Tampines last week? Net.”)",
+   "passed": true,
+   "rows": [
+    {
+     "label": "What it does",
+     "expected": "Gives the figure",
+     "got": "Gives the figure",
+     "wrong": false
+    },
+    {
+     "label": "Metric",
+     "expected": "Net GMV",
+     "got": "Net GMV",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Tampines",
+     "got": "Tampines",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Thu 1 to Sat 31 Oct",
+     "got": "Thu 1 to Sat 31 Oct",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "follow-a-question-of-its-own",
+   "group": "follow",
+   "question": "How many grocery orders did Punggol have in October? (after “Why did food orders drop in Tampines last week?”)",
+   "passed": true,
+   "rows": [
+    {
+     "label": "What it does",
+     "expected": "Gives the figure",
+     "got": "Gives the figure",
+     "wrong": false
+    },
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Groceries",
+     "got": "Groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Punggol",
+     "got": "Punggol",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Thu 1 to Sat 31 Oct",
+     "got": "Thu 1 to Sat 31 Oct",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "follow-the-other-one",
+   "group": "follow",
+   "question": "And the other one? (after “Why did food orders drop in Tampines last week?”)",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Reply",
+     "expected": "Refuses",
+     "got": "Refuses",
+     "wrong": false
+    },
+    {
+     "label": "Reason",
+     "expected": "It does not say what to change",
+     "got": "It does not say what to change",
      "wrong": false
     }
    ]

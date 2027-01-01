@@ -9,6 +9,9 @@ CREATE TABLE IF NOT EXISTS questions (
   answer   jsonb -- empty when asking back or refusing
 );
 
+-- For a follow-up, the id of the answer it was asked from.
+ALTER TABLE questions ADD COLUMN IF NOT EXISTS after text;
+
 -- Costs are in billionths of a US dollar. No question text, so these can be kept.
 CREATE TABLE IF NOT EXISTS ai_calls (
   id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

@@ -30,6 +30,14 @@ One of the notes gives orders to the AI. It is part of the tests.
 
 ![Likely a power cut at two restaurants and a broken tablet at the third, each with a quoted note](docs/why.png)
 
+## Asking a follow-up
+
+"What about groceries?" works, because Claude gets the plan of the question before. It does not get the question's text, its figures or its answer.
+
+- **Code says what changed and what was kept** by comparing the two plans, so a misread follow-up shows.
+- **Unclear is not guessed.** "What about the other one?" shows what is remembered and asks again.
+- **Suggestions use no AI.** Code makes them: the other service, the period before, and a neighbouring district.
+
 ## What it does
 
 - **Explains a change:** which sellers it comes from, and whether hours online, stock, delivery time, vouchers or neighbouring districts moved with it. It also says what the data does not prove.
@@ -44,7 +52,7 @@ One of the notes gives orders to the AI. It is part of the tests.
 
 ## How it is tested
 
-The real AI is asked 68 questions with known answers, worked out separately from the app's own code. A version ships only if it gets 29 of 30 numbers, 11 of 12 explanations, all 10 refusals, 7 of 8 questions back and 7 of 8 reasons right. The last run passed all 68; half of the answers took about a second. The results are on the [test page](https://unpack.cs4dev.io/tests).
+The real AI is asked 76 questions with known answers, worked out separately from the app's own code. A version ships only if it gets 29 of 30 numbers, 11 of 12 explanations, all 10 refusals, 7 of 8 questions back, 7 of 8 reasons and 7 of 8 follow-ups right. The last run passed all 76; half of the answers took about a second. The results are on the [test page](https://unpack.cs4dev.io/tests).
 
 The sample data holds 12 million orders with planted stories, such as restaurants going offline or a shop running out of stock. The generator writes the answer key. The web server cannot import it, and a test makes sure of that.
 
@@ -60,11 +68,11 @@ Go, PostgreSQL, React with TanStack Query, Tailwind and Preline, three.js, Leafl
 | `server/internal/ask/` | The AI call, limits, asking back and refusing |
 | `server/internal/why/` | "Find out why": the steps, checking the report, writing the page |
 | `server/internal/sample/` | The data generator, its stories and the answer key |
-| `server/cmd/evals/` | The 68 test questions and how they are graded |
+| `server/cmd/evals/` | The 76 test questions and how they are graded |
 | `web/src/` | The screens |
 | `SPEC.md` | What it must do, criterion by criterion |
 
-The live demo runs in Docker behind Caddy. GitHub Actions tests every change, runs the 68 questions if the AI's part changed, builds the image and deploys it. If the new version is not healthy, the last one comes back by itself.
+The live demo runs in Docker behind Caddy. GitHub Actions tests every change, runs the 76 questions if the AI's part changed, builds the image and deploys it. If the new version is not healthy, the last one comes back by itself.
 
 ## Run it
 

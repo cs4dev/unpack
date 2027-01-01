@@ -25,6 +25,7 @@ var groups = []evals.Group{
 	{ID: "refuse", Name: "Refuses when the data cannot answer", Total: 10, Needed: 10},
 	{ID: "clarify", Name: "Asks when a word has two meanings", Total: 8, Needed: 7},
 	{ID: "why", Name: "Finds the reason in the notes, or says there is none", Total: 8, Needed: 7},
+	{ID: "follow", Name: "Remembers the question before, when it should", Total: 8, Needed: 7},
 }
 
 // testCase is a question with its known answer.
@@ -38,6 +39,9 @@ type testCase struct {
 	Reasons  []plan.Reason `json:"reasons"` // refuse: any of these is right
 	// Causes is the reason behind each seller's change. One without a reason in the notes is left out.
 	Causes map[string]why.Cause `json:"causes"`
+	// Before is the plan that a follow-up builds on, and After the question it came from, for the reader.
+	Before *plan.Plan `json:"before"`
+	After  string     `json:"after"`
 	story  sample.Story
 }
 
@@ -90,14 +94,17 @@ func readCases(raw []byte, key []sample.Story) ([]testCase, error) {
 // grade compares a reply with the known answer, one row for each part that matters.
 func grade(c testCase, o outcome) evals.Case {
 	out := evals.Case{ID: c.ID, Group: c.Group, Question: c.Question}
+	if c.After != "" {
+		out.Question += " (after “" + c.After + "”)"
+	}
 	row := func(label, expected, got string) {
 		out.Rows = append(out.Rows, evals.Row{Label: label, Expected: expected, Got: got, Wrong: expected != got})
 	}
 	expects := ask.Answered
-	switch c.Group {
-	case "refuse":
+	switch {
+	case len(c.Reasons) > 0:
 		expects = ask.Refused
-	case "clarify":
+	case c.Group == "clarify":
 		expects = ask.Clarify
 	}
 	if o.err != nil {
@@ -141,22 +148,25 @@ func grade(c testCase, o outcome) evals.Case {
 		return out
 	}
 	p := o.plan
-	switch c.Group {
-	case "refuse":
+	switch {
+	case len(c.Reasons) > 0:
 		row("Reply", replies[expects], replies[expects])
 		expected := reasons[c.Reasons[0]]
 		if slices.Contains(c.Reasons, p.Reason) {
 			expected = reasons[p.Reason]
 		}
 		row("Reason", expected, reasons[p.Reason])
-	case "clarify":
+	case c.Group == "clarify":
 		row("Reply", replies[expects], replies[expects])
 		row("After the choice", nextSteps[c.Want.Then], nextSteps[p.Then])
 	default:
 		p = o.reply.Answer.Plan // names the service of a metric that has only one
+		if c.Group == "follow" {
+			row("What it does", nextSteps[c.Want.Then], nextSteps[p.Kind])
+		}
 		row("Metric", metricName(c.Want.Metric), metricName(p.Metric))
 	}
-	if c.Group != "refuse" {
+	if len(c.Reasons) == 0 {
 		row("Service", serviceName(c.Want.Service), serviceName(p.Service))
 		row("District", districtName(c.Want.District), districtName(p.District))
 		row("Dates", days(c.Want.From, c.Want.To), days(p.Dates.From, p.Dates.To))
@@ -166,7 +176,9 @@ func grade(c testCase, o outcome) evals.Case {
 	}
 	misread := wrong(out.Rows)
 	if a := o.reply.Answer; a != nil {
-		row("Answer", thousands(c.Figure), shownFigure(a))
+		if c.Figure != "" {
+			row("Answer", thousands(c.Figure), shownFigure(a))
+		}
 		if c.Group == "explain" {
 			var names []string
 			for _, s := range c.story.Sellers {
@@ -289,6 +301,7 @@ var reasons = map[plan.Reason]string{
 	plan.OutsideDates:  "The dates are outside the data",
 	plan.Unsupported:   "It ranks, or is about one seller",
 	plan.OffTopic:      "It is not about delivery orders",
+	plan.Unclear:       "It does not say what to change",
 }
 
 var causes = map[answer.Cause]string{

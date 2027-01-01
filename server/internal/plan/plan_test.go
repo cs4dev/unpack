@@ -103,7 +103,7 @@ func TestChoose(t *testing.T) {
 
 // Every field of a plan must be in the format given to the AI, or it could never be filled.
 func TestSchemaHasEveryField(t *testing.T) {
-	properties := Schema()["properties"].(map[string]any)
+	properties := Schema(true)["properties"].(map[string]any)
 	fields := reflect.VisibleFields(reflect.TypeFor[Plan]())
 	if len(properties) != len(fields) {
 		t.Errorf("schema has %d fields, plan has %d", len(properties), len(fields))

@@ -7,7 +7,7 @@ import { marks, useSteps } from './Ask'
 import { Layout } from './Layout'
 import { NotFound } from './NotFound'
 import { Sentence } from './Sentence'
-import { button, cell, link, Loaded, Subtitle, Title, warn } from './ui'
+import { button, cell, link, Loaded, Subtitle, Title, useTop, warn } from './ui'
 import { Vote } from './Vote'
 
 const address = (id: string) => `/answers/${encodeURIComponent(id)}/why`
@@ -59,10 +59,6 @@ const Steps = ({ steps, next }: { steps: WhyStep[]; next?: string }) => (
     )}
   </ul>
 )
-
-// Starts a new page at the top: the button that led here may have been far down.
-// void: newer browsers return a promise, which React would take for a clean-up.
-const useTop = () => useLayoutEffect(() => void window.scrollTo(0, 0), [])
 
 export function WhyWorking({ question, steps, onCancel }: { question: string; steps: WhyStep[]; onCancel: () => void }) {
   useTop()

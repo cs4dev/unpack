@@ -75,11 +75,11 @@ func TestVotes(t *testing.T) {
 		}
 	}
 
-	typed, err := s.Ask(ctx, me, "What happened in Tampines?", nil)
+	typed, err := s.Ask(ctx, me, "What happened in Tampines?", "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Ask(ctx, me, "Why did food orders drop in Tampines last week?", nil); err != nil {
+	if _, err := s.Ask(ctx, me, "Why did food orders drop in Tampines last week?", "", nil); err != nil {
 		t.Fatal(err)
 	}
 	if count("traces") != 2 {
@@ -159,7 +159,7 @@ func TestVotes(t *testing.T) {
 	running, stop := context.WithCancel(ctx)
 	done := make(chan struct{})
 	go func() { s.Housekeep(running, langfuse); close(done) }()
-	if _, err := s.Ask(ctx, me, "Why did food orders drop in Tampines last week?", nil); err != nil {
+	if _, err := s.Ask(ctx, me, "Why did food orders drop in Tampines last week?", "", nil); err != nil {
 		t.Fatal(err)
 	}
 	vote("cy", "tampines-food-orders", true, "")

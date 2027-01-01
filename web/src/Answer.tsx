@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { type Answer, get, type Line, NotFoundError, type Receipt, type Result, type Table, unlessMissing } from './api'
-import { Limit, Unavailable, useAsk, Working } from './Ask'
+import { Asked, Limit, QuestionBox, Unavailable, useAsk, Working } from './Ask'
 import { Chart } from './Chart'
 import { Layout } from './Layout'
 import { NotFound } from './NotFound'
@@ -45,27 +45,26 @@ export function AnswerPage() {
   return <WithResult>{(result) => <ResultPage key={result.id} result={result} />}</WithResult>
 }
 
-const Asked = ({ question }: { question: string }) => (
-  <p className="mb-7 flex flex-wrap items-baseline justify-between gap-x-3 border-b border-line pb-4 text-muted">
-    <span className="min-w-0 wrap-anywhere">{question}</span>
-    <Link to="/ask" className={`${link} shrink-0`}>
-      Ask another
-    </Link>
-  </p>
-)
-
 function ResultPage({ result }: { result: Result }) {
   const asked = useLocation().state?.asked === true
   const choosing = useAsk()
   const why = useWhy(result.id)
   const { answer } = result
   const choose = (choice: string) => choosing.mutate({ path: `/questions/${encodeURIComponent(result.id)}/choice`, body: { choice } })
+  const follow = (question: string) => choosing.mutate({ path: '/questions', body: { question, after: result.id } })
+  const sent = choosing.variables?.body
+  const asking = sent && 'question' in sent ? String(sent.question) : undefined // a follow-up, not a choice
+  const question = asking ?? result.question
+  // A question that was refused is not remembered.
+  const own = result.kind === 'refuse' ? [] : [{ id: result.id, question: result.question }]
+  const earlier = asking ? [...(result.earlier ?? []), ...own] : result.earlier
 
-  if (choosing.isPending) return <Working question={result.question} steps={choosing.steps} onCancel={choosing.cancel} />
+  if (choosing.isPending) return <Working question={question} earlier={earlier} steps={choosing.steps} onCancel={choosing.cancel} />
+  if (choosing.isError && choosing.error.message === 'limit') return <Limit />
   if (choosing.isError)
     return (
       <Unavailable
-        question={result.question}
+        question={question}
         code={choosing.error.message}
         onRetry={() => choosing.variables && choosing.mutate(choosing.variables)}
       />
@@ -77,15 +76,75 @@ function ResultPage({ result }: { result: Result }) {
   const wide = answer?.status === 'ready' && answer.plan.kind === 'explain'
   return (
     <Layout title={answer ? plain(answer.headline) : result.question} width={wide ? 'normal' : 'narrow'}>
-      <Asked question={result.question} />
+      <Asked question={result.question} earlier={result.earlier} />
       {/* After asking, the result takes the focus, so a screen reader starts here. */}
       <div tabIndex={-1} ref={(el) => void (asked && el?.focus())}>
         {result.kind === 'clarify' && <Clarify result={result} onChoose={choose} />}
-        {result.kind === 'refuse' && <Refusal result={result} />}
+        {result.kind === 'refuse' && (result.memory ? <Memory parts={result.memory} /> : <Refusal result={result} />)}
+        <Difference result={result} />
         {answer && <AnswerBody result={result} answer={answer} onWhy={why.find} />}
+        {result.follow && <FollowUp result={result} onAsk={follow} />}
         {answer?.status === 'ready' && <Vote id={result.id} />}
       </div>
     </Layout>
+  )
+}
+
+// What a follow-up changed and kept of the question before.
+const Difference = ({ result: { changed, kept } }: { result: Result }) =>
+  (changed || kept) && (
+    <p className="mb-5 text-muted">
+      {changed && (
+        <>
+          <b className="text-ink">Changed:</b> {changed}.{' '}
+        </>
+      )}
+      {kept ? (
+        <>
+          <b className="text-ink">Kept:</b> {kept}.
+        </>
+      ) : (
+        'Nothing was kept from the question before.'
+      )}
+    </p>
+  )
+
+function Memory({ parts }: { parts: NonNullable<Result['memory']> }) {
+  return (
+    <>
+      <Title>I can’t tell what to change</Title>
+      <p className="max-w-[68ch] text-[17px] leading-relaxed lg:text-xl lg:leading-relaxed">
+        This is what I remember from your last question. Name the part you want to change.
+      </p>
+      <dl className="my-6 grid max-w-140 grid-cols-[120px_1fr] border-t border-line *:border-b *:border-line *:py-2.5">
+        {parts.map((p) => (
+          <Fragment key={p.label}>
+            <dt className="text-muted">{p.label}</dt>
+            <dd className="font-semibold">{capital(p.text)}</dd>
+          </Fragment>
+        ))}
+      </dl>
+    </>
+  )
+}
+
+function FollowUp({ result, onAsk }: { result: Result; onAsk: (question: string) => void }) {
+  const [text, setText] = useState(result.memory ? result.question : '')
+  return (
+    <section className="mt-9">
+      {!result.memory && <Subtitle>Ask a follow-up</Subtitle>}
+      <QuestionBox label="Your follow-up" placeholder="Type a follow-up" value={text} onChange={setText} onSend={onAsk} />
+      {result.follow_ups && (
+        <div className="-mt-3 border-t border-line">
+          {result.follow_ups.map((f) => (
+            <button key={f.question} type="button" onClick={() => onAsk(f.question)} className={row}>
+              {f.question}
+              <span className="text-sm font-normal text-muted lg:text-right">{f.note}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
   )
 }
 

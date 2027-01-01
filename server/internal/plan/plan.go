@@ -33,11 +33,12 @@ const (
 	OutsideDates  Reason = "outside_dates"  // before or after the data, or a forecast
 	Unsupported   Reason = "unsupported"    // ranks districts, or is about one seller
 	OffTopic      Reason = "off_topic"      // not about delivery orders at all
+	Unclear       Reason = "unclear"        // a follow-up that does not say what to change
 )
 
 var (
 	kinds   = []Kind{Lookup, Explain, Clarify, Refuse}
-	reasons = []Reason{OtherPlatform, NotInData, OutsideDates, Unsupported, OffTopic}
+	reasons = []Reason{OtherPlatform, NotInData, OutsideDates, Unsupported, OffTopic, Unclear}
 	then    = []Kind{Lookup, Explain}
 )
 
@@ -175,6 +176,25 @@ func (r Range) previous() *Range {
 	return &out
 }
 
+// Change is the same plan with something else in it, or false when that cannot be answered.
+func (p Plan) Change(change func(*Plan)) (Plan, bool) {
+	kind := p.Kind
+	change(&p)
+	if p.Metric == "" || p.validate() != nil {
+		return Plan{}, false
+	}
+	p = p.complete()
+	return p, p.Kind == kind
+}
+
+// Earlier is the same plan for the period before, or false when the data does not go back that far.
+func (p Plan) Earlier() (Plan, bool) {
+	if p.Dates == nil || p.Dates.previous() == nil {
+		return Plan{}, false
+	}
+	return p.Change(func(p *Plan) { p.Dates, p.Compare = p.Dates.previous(), nil })
+}
+
 // Choose answers a question asked back. Only an offered metric is accepted.
 func (p Plan) Choose(metric metrics.ID) (Plan, error) {
 	if p.Kind != Clarify || !slices.Contains(GMVs, metric) {
@@ -185,8 +205,8 @@ func (p Plan) Choose(metric metrics.ID) (Plan, error) {
 }
 
 // Schema is the format the AI must answer in, as JSON Schema, made from the same lists that
-// Parse checks.
-func Schema() map[string]any {
+// Parse checks. Only a follow-up can be unclear.
+func Schema(followUp bool) map[string]any {
 	maybe := func(s map[string]any) map[string]any {
 		return map[string]any{"anyOf": []any{s, map[string]any{"type": "null"}}}
 	}
@@ -195,13 +215,14 @@ func Schema() map[string]any {
 	}
 	day := map[string]any{"type": "string", "format": "date"}
 	dates := maybe(object(map[string]any{"from": day, "to": day}, "from", "to"))
+	allowed := slices.DeleteFunc(slices.Clone(reasons), func(r Reason) bool { return r == Unclear && !followUp })
 	var ids []metrics.ID
 	for _, d := range metrics.All() {
 		ids = append(ids, d.ID)
 	}
 	return object(map[string]any{
 		"kind":     oneOf(kinds),
-		"reason":   maybe(oneOf(reasons)),
+		"reason":   maybe(oneOf(allowed)),
 		"then":     maybe(oneOf(then)),
 		"metric":   maybe(oneOf(ids)),
 		"service":  maybe(oneOf([]metrics.Service{metrics.Food, metrics.Groceries})),

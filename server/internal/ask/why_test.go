@@ -74,7 +74,7 @@ func TestWhy(t *testing.T) {
 		none      = `{"reasons":[],"not_used":[]}`
 	)
 	s.Planner, _, _ = standIn(t, aiReply{text: woodlands})
-	typed, err := s.Ask(ctx, me, "What happened in Woodlands?", nil)
+	typed, err := s.Ask(ctx, me, "What happened in Woodlands?", "", nil)
 	if err != nil || !typed.Why {
 		t.Fatalf("got %+v, %v", typed, err)
 	}

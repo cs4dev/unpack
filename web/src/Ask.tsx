@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import examples from '../../server/internal/ask/saved.json'
 import { ask, type Result, type Step } from './api'
 import { Layout } from './Layout'
-import { button, link, row, Subtitle, Title } from './ui'
+import { button, link, row, Subtitle, Title, useTop } from './ui'
 
 const first = examples[0]?.question ?? ''
 
@@ -50,10 +50,6 @@ export function AskPage() {
   if (asking.isError && asking.error.message === 'limit') return <Limit />
   if (asking.isError) return <Unavailable question={question} code={asking.error.message} onRetry={() => send(question)} />
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    if (question.trim()) send(question)
-  }
   return (
     <Layout title="Ask" width="narrow">
       <Title>What changed in your district?</Title>
@@ -61,27 +57,7 @@ export function AskPage() {
         Ask about food and grocery orders, GMV (gross merchandise value), vouchers, delivery time, opening hours or stock. Every number comes with a
         receipt.
       </p>
-      <form
-        onSubmit={submit}
-        className="mt-5 mb-7 flex items-center gap-2 rounded-xl border border-[#bfbac3] p-1.5 shadow-[0_6px_24px_#4c1b3410] focus-within:border-brand focus-within:ring-1 focus-within:ring-brand lg:p-3"
-      >
-        <textarea
-          aria-label="Your question"
-          rows={1}
-          maxLength={300}
-          required
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          onFocus={(e) => question === first && e.target.select()}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) submit(e)
-          }}
-          className="field-sizing-content min-h-11 min-w-0 flex-1 resize-none border-0 bg-transparent p-2 outline-0"
-        />
-        <button type="submit" className={button}>
-          Ask
-        </button>
-      </form>
+      <QuestionBox label="Your question" value={question} onChange={setQuestion} onSend={send} selectFirst={question === first} />
       <Subtitle>Try a question</Subtitle>
       <div className="border-t border-line">
         {examples.map((e) => (
@@ -98,13 +74,79 @@ export function AskPage() {
   )
 }
 
+// Where a question is typed. Enter sends it, Shift and Enter start a new line.
+type Box = { label: string; value: string; placeholder?: string; onChange: (text: string) => void; onSend: (text: string) => void; selectFirst?: boolean }
+
+export function QuestionBox({ label, value, placeholder, onChange, onSend, selectFirst }: Box) {
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (value.trim()) onSend(value)
+  }
+  return (
+    <form
+      onSubmit={submit}
+      className="mt-5 mb-7 flex items-center gap-2 rounded-xl border border-[#bfbac3] p-1.5 shadow-[0_6px_24px_#4c1b3410] focus-within:border-brand focus-within:ring-1 focus-within:ring-brand lg:p-3"
+    >
+      <textarea
+        aria-label={label}
+        placeholder={placeholder}
+        rows={1}
+        maxLength={300}
+        required
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onFocus={(e) => selectFirst && e.target.select()}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) submit(e)
+        }}
+        className="field-sizing-content min-h-11 min-w-0 flex-1 resize-none border-0 bg-transparent p-2 outline-0 placeholder:text-muted"
+      />
+      <button type="submit" className={button}>
+        Ask
+      </button>
+    </form>
+  )
+}
+
+// The question at the top of a page, below the ones it builds on, with a way to start again.
+export function Asked({ question, earlier = [], fresh = true }: { question: string; earlier?: Result['earlier']; fresh?: boolean }) {
+  return (
+    <div className="mb-7 flex flex-col-reverse justify-between gap-x-6 gap-y-3 border-b border-line pb-4 text-muted lg:flex-row">
+      {earlier.length === 0 ? (
+        <p className="min-w-0 wrap-anywhere">{question}</p>
+      ) : (
+        <ol className="grid min-w-0 gap-1.5 wrap-anywhere">
+          {earlier.map((e) => (
+            <li key={e.id}>
+              <Link to={`/answers/${e.id}`} className={link}>
+                {e.question}
+              </Link>
+            </li>
+          ))}
+          <li aria-current="true" className="font-semibold text-ink">
+            {question}
+          </li>
+        </ol>
+      )}
+      {fresh && (
+        <Link to="/ask" className={`${link} shrink-0 self-end lg:self-start`}>
+          New question
+        </Link>
+      )}
+    </div>
+  )
+}
+
 export const marks = {
   done: 'left-2 top-4 h-2.5 w-1.5 rotate-45 border-r-2 border-b-2 border-[#12654d]',
   now: 'left-1 top-4 size-3 rounded-full border-2 border-brand border-t-transparent motion-safe:animate-spin',
   next: 'left-1 top-4 size-3 rounded-full border-2 border-line',
 }
 
-export function Working({ question, steps, onCancel }: { question: string; steps: Step[]; onCancel?: () => void }) {
+type Progress = { question: string; earlier?: Result['earlier']; steps: Step[]; onCancel?: () => void }
+
+export function Working({ question, earlier, steps, onCancel }: Progress) {
+  useTop()
   const understood = steps.find((s) => s.step === 'understood')?.understood
   const list = [
     understood ? (
@@ -120,7 +162,7 @@ export function Working({ question, steps, onCancel }: { question: string; steps
   ]
   return (
     <Layout title="Checking the numbers" width="narrow">
-      <p className="mb-7 border-b border-line pb-4 text-muted">{question}</p>
+      <Asked question={question} earlier={earlier} fresh={false} />
       <Title>Checking the numbers</Title>
       <ul className="my-5" role="status">
         {list.map((text, i) => {

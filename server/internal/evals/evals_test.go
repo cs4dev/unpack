@@ -21,7 +21,7 @@ func TestLatest(t *testing.T) {
 		}
 		ids[c.ID] = true
 	}
-	if len(run.Cases) != 68 || run.Total != 68 || run.Passed != passed || !run.Ships {
+	if len(run.Cases) != 76 || run.Total != 76 || run.Passed != passed || !run.Ships {
 		t.Errorf("%d cases, %d of %d passed, ships: %v", len(run.Cases), run.Passed, run.Total, run.Ships)
 	}
 }

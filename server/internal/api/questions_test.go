@@ -15,7 +15,7 @@ import (
 // fakeAsker does what the question or id says.
 type fakeAsker struct{}
 
-func (fakeAsker) Ask(_ context.Context, _ ask.Visitor, question string, step func(ask.Step)) (*ask.Result, error) {
+func (fakeAsker) Ask(_ context.Context, _ ask.Visitor, question, after string, step func(ask.Step)) (*ask.Result, error) {
 	switch question {
 	case "":
 		return nil, ask.ErrQuestion
@@ -29,7 +29,7 @@ func (fakeAsker) Ask(_ context.Context, _ ask.Visitor, question string, step fun
 	}
 	step(ask.Step{Step: "understood"})
 	step(ask.Step{Step: "measured"})
-	return &ask.Result{ID: "new", Question: question, Kind: ask.Answered}, nil
+	return &ask.Result{ID: "new" + after, Question: question, Kind: ask.Answered}, nil
 }
 
 func (fakeAsker) Choose(_ context.Context, id string, metric metrics.ID, _ func(ask.Step)) (*ask.Result, error) {

@@ -46,7 +46,7 @@ func TestLimits(t *testing.T) {
 		var ok, limited atomic.Int32
 		for i := range n {
 			wg.Go(func() {
-				switch _, err := s.Ask(ctx, from(i), "hello", nil); {
+				switch _, err := s.Ask(ctx, from(i), "hello", "", nil); {
 				case err == nil:
 					ok.Add(1)
 				case errors.Is(err, ErrLimit):
@@ -71,7 +71,7 @@ func TestLimits(t *testing.T) {
 	})
 	t.Run("at the limit, what needs no AI still works", func(t *testing.T) {
 		for _, q := range []string{"Why did food orders drop in Tampines last week?", "What was food GMV in Tampines last week?"} {
-			if _, err := s.Ask(ctx, me, q, nil); err != nil {
+			if _, err := s.Ask(ctx, me, q, "", nil); err != nil {
 				t.Errorf("%s: %v", q, err)
 			}
 		}
@@ -91,7 +91,7 @@ func TestLimits(t *testing.T) {
 	t.Run("the next day starts at zero", func(t *testing.T) {
 		do("UPDATE ask_test_app.daily_counts SET day = day - 1")
 		replies(1, refusal)
-		if _, err := s.Ask(ctx, me, "hello", nil); err != nil {
+		if _, err := s.Ask(ctx, me, "hello", "", nil); err != nil {
 			t.Fatal(err)
 		}
 		if count("visitor", me.ID) != 1 || count("visitor", "new1") != 0 {
@@ -126,7 +126,7 @@ func TestLimits(t *testing.T) {
 			}, 2, tries*refusalCost + tries*maxTryNanoUSD},
 		} {
 			c.planner()
-			if _, err := s.Ask(ctx, me, "hello", nil); !errors.Is(err, ErrUnavailable) {
+			if _, err := s.Ask(ctx, me, "hello", "", nil); !errors.Is(err, ErrUnavailable) {
 				t.Errorf("%s: %v", c.name, err)
 			}
 			if v, a, spend := count("visitor", me.ID), count("address", me.Address), count("spend", ""); v != c.visitor || a != c.visitor || spend != c.spend {
@@ -149,7 +149,7 @@ func TestLimits(t *testing.T) {
 	t.Run("without counts the AI is not called", func(t *testing.T) {
 		do("DROP TABLE ask_test_app.daily_counts")
 		made := replies(1, refusal)
-		if _, err := s.Ask(ctx, me, "hello", nil); err == nil || errors.Is(err, ErrLimit) || made.Load() != 0 {
+		if _, err := s.Ask(ctx, me, "hello", "", nil); err == nil || errors.Is(err, ErrLimit) || made.Load() != 0 {
 			t.Errorf("got %v after %d calls", err, made.Load())
 		}
 	})

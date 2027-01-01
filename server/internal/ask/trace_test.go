@@ -24,7 +24,7 @@ func TestTrace(t *testing.T) {
 	ask := func(question string) map[string][]map[string]string {
 		t.Helper()
 		spans.Reset()
-		if _, err := s.Ask(context.Background(), visitor, question, nil); err != nil {
+		if _, err := s.Ask(context.Background(), visitor, question, "", nil); err != nil {
 			t.Fatal(err)
 		}
 		found := map[string][]map[string]string{}

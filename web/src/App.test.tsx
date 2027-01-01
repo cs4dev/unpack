@@ -125,6 +125,22 @@ test('a receipt shows its arithmetic, query and checks', () => {
   expect(show('/answers/a/checked', { answer: ready })).toContain('Two other reasons were checked')
 })
 
+test('an answer offers follow-ups, and a follow-up says what it changed and kept', () => {
+  const follow_ups = [{ question: 'And the week before?', note: 'Same district, groceries' }]
+  const html = show('/answers/a', { answer: ready, follow: true, follow_ups, earlier: [{ id: 'q~food', question: 'The first one?' }], changed: 'groceries instead of food', kept: 'Tampines' })
+  for (const part of ['Ask a follow-up', 'aria-label="Your follow-up"', 'And the week before?', 'href="/answers/q~food"', '<b class="text-ink">Changed:</b> groceries instead of food.', 'Kept:</b> Tampines.', 'New question'])
+    expect(html).toContain(part)
+  expect(show('/answers/a', { answer: ready, changed: 'all' })).toContain('Nothing was kept')
+  const alone = show('/answers/a', { answer: ready })
+  for (const part of ['Ask a follow-up', 'Kept', '<ol']) expect(alone).not.toContain(part)
+})
+
+test('a follow-up that is not clear shows what is remembered and keeps the words', () => {
+  const html = show('/answers/a', { kind: 'refuse', reason: 'No.', follow: true, memory: [{ label: 'Number', text: 'completed orders' }], earlier: [{ id: 'q', question: 'Before?' }] })
+  for (const part of ['I can’t tell what to change', 'Completed orders', '>Why?</textarea>', 'href="/answers/q"']) expect(html).toContain(part)
+  expect(html).not.toContain('This data cannot tell you that')
+})
+
 test('asking back and refusing show no figure', () => {
   const back = show('/answers/a', { kind: 'clarify', choices: [{ id: 'net_gmv', name: 'Net GMV', text: 'After vouchers.' }] })
   expect(back).toContain('Which GMV do you mean?')

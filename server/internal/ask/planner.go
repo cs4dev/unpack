@@ -55,15 +55,23 @@ func NewPlanner(key string, options ...option.RequestOption) *Planner {
 	return &Planner{&client, tryTime}
 }
 
-// Plan reads a question. The calls made come back even with an error.
-func (p *Planner) Plan(ctx context.Context, question string) (plan.Plan, []questions.Call, error) {
+// Plan reads a question. before is the plan that a follow-up builds on. The calls made come back even with an error.
+func (p *Planner) Plan(ctx context.Context, question string, before *plan.Plan) (plan.Plan, []questions.Call, error) {
 	if p.client == nil {
 		return plan.Plan{}, nil, ErrUnavailable
 	}
 	var calls []questions.Call
+	said := []string{question}
+	if before != nil {
+		last, err := json.Marshal(before)
+		if err != nil {
+			return plan.Plan{}, nil, fmt.Errorf("write the plan before: %w", err)
+		}
+		said = []string{followUp + string(last), question}
+	}
 	for range tries {
-		ctx, span := trace.Start(ctx, trace.Generation, "plan", question)
-		got, call, err := p.try(ctx, question)
+		ctx, span := trace.Start(ctx, trace.Generation, "plan", strings.Join(said, "\n"))
+		got, call, err := p.try(ctx, said)
 		calls = append(calls, call)
 		span.Cost(call.Model, call.InputTokens, call.OutputTokens, call.CostNanoUSD)
 		span.Note("instructions", behavior)
@@ -81,18 +89,26 @@ func (p *Planner) Plan(ctx context.Context, question string) (plan.Plan, []quest
 	return plan.Plan{}, calls, ErrUnavailable
 }
 
-func (p *Planner) try(ctx context.Context, question string) (plan.Plan, questions.Call, error) {
+func (p *Planner) try(ctx context.Context, said []string) (plan.Plan, questions.Call, error) {
 	ctx, cancel := context.WithTimeout(ctx, p.tryTime)
 	defer cancel()
 	call := questions.Call{Model: Model, Outcome: "failed"}
+	var content []anthropic.ContentBlockParamUnion
+	system := []anthropic.TextBlockParam{{Text: instructions}}
+	if len(said) > 1 {
+		system = append(system, anthropic.TextBlockParam{Text: followInstructions})
+	}
+	for _, part := range said {
+		content = append(content, anthropic.NewTextBlock(part))
+	}
 	reply, err := p.client.Messages.New(ctx, anthropic.MessageNewParams{
 		Model:     Model,
 		MaxTokens: maxOutputTokens,
-		System:    []anthropic.TextBlockParam{{Text: instructions}},
-		Messages:  []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock(question))},
+		System:    system,
+		Messages:  []anthropic.MessageParam{anthropic.NewUserMessage(content...)},
 		OutputConfig: anthropic.OutputConfigParam{
 			Effort: effort,
-			Format: anthropic.JSONOutputFormatParam{Schema: plan.Schema()},
+			Format: anthropic.JSONOutputFormatParam{Schema: plan.Schema(len(said) > 1)},
 		},
 	})
 	if err != nil {
@@ -127,6 +143,19 @@ func (p *Planner) try(ctx context.Context, question string) (plan.Plan, question
 	return got, call, nil
 }
 
+// followUp starts the message when a question builds on the one before. The plan before comes after it.
+const followUp = "Plan before: "
+
+// followInstructions come after the others, for a follow-up only, so that they cannot change how
+// any other question is read.
+const followInstructions = `Follow-ups. When the message starts with "` + followUp + `", a visitor is looking at the answer to that plan, and the question after it may build on it. Return the whole new plan, not only what changed.
+- Keep every field that the question does not change, kind too. "What about groceries?" changes the service only. "Same for Yishun" changes the district only. "And delivery time?" changes the metric only.
+- "The week before" and "the month before" count back from the plan's dates, not from today. Set compare to null when the dates change.
+- "Why?" asks for the same with kind explain. "How many was that?" asks for the same with kind lookup.
+- "GMV" keeps the net or gross of the plan before, if it has one.
+- A question that names its own metric and district and dates is a new question: keep nothing.
+- If it points at something that is not in the plan, such as "the other one" or "the second", and does not name it, refuse with the reason unclear. Do not guess.`
+
 var instructions, whyInstructions, behavior = writeInstructions(), why.Instructions(), Behavior()
 
 // count records what a call used.
@@ -138,9 +167,9 @@ func count(call *questions.Call, used anthropic.Usage) {
 // Behavior changes when anything that decides how the AI reads a question or searches for a reason changes. An eval run
 // keeps it, to show which version it tested.
 func Behavior() string {
-	format, _ := json.Marshal(plan.Schema()) // maps are written in key order
+	format, _ := json.Marshal([]any{plan.Schema(false), plan.Schema(true)}) // maps are written in key order
 	tools, _ := json.Marshal(why.Tools)
-	sum := sha256.Sum256([]byte(strings.Join([]string{Model, string(effort), string(format), instructions, string(whyEffort), string(tools), whyInstructions}, "\n")))
+	sum := sha256.Sum256([]byte(strings.Join([]string{Model, string(effort), string(format), instructions, followInstructions, string(whyEffort), string(tools), whyInstructions}, "\n")))
 	return hex.EncodeToString(sum[:8])
 }
 

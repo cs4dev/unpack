@@ -1,5 +1,5 @@
 import type { UseQueryResult } from '@tanstack/react-query'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useLayoutEffect, useState } from 'react'
 
 export const cell = 'border-b border-line px-1 py-3 text-left align-top sm:px-2'
 export const link = 'text-brand underline underline-offset-4 hover:text-brand-strong hover:decoration-2 cursor-pointer'
@@ -10,6 +10,10 @@ export const note = 'my-4.5 rounded px-4 py-3'
 export const warn = `${note} bg-[#fff3d9] text-[#6b4700]`
 export const row =
   'flex w-full cursor-pointer flex-col justify-between gap-x-5 gap-y-0.5 border-b border-line px-1.5 py-4 text-left font-medium hover:border-brand hover:bg-brand-soft hover:text-brand lg:flex-row'
+
+// Starts a page that has no address of its own at the top. void: newer browsers return a promise,
+// which React would take for a clean-up.
+export const useTop = () => useLayoutEffect(() => void window.scrollTo(0, 0), [])
 
 export const Title = ({ children }: { children: ReactNode }) => (
   <h1 className="mb-4 text-[clamp(32px,3.2vw,46px)] leading-[1.12] font-bold tracking-[-.045em] text-balance">{children}</h1>

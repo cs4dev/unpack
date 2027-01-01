@@ -35,6 +35,7 @@ type Question struct {
 	Question string
 	Plan     plan.Plan
 	Answer   *answer.Answer
+	After    string // the id of the question before, for a follow-up
 }
 
 // Call is one request to the AI.
@@ -84,8 +85,8 @@ func (s *Store) Save(ctx context.Context, q Question) error {
 			return fmt.Errorf("save question: %w", err)
 		}
 	}
-	if _, err := s.db.Exec(ctx, "INSERT INTO "+s.questions+" (id, question, plan, answer) VALUES ($1, $2, $3, $4) ON CONFLICT (id) DO NOTHING",
-		q.ID, q.Question, p, a); err != nil {
+	if _, err := s.db.Exec(ctx, "INSERT INTO "+s.questions+" (id, question, plan, answer, after) VALUES ($1, $2, $3, $4, nullif($5, '')) ON CONFLICT (id) DO NOTHING",
+		q.ID, q.Question, p, a, q.After); err != nil {
 		return fmt.Errorf("save question: %w", err)
 	}
 	return nil
@@ -95,7 +96,7 @@ func (s *Store) Save(ctx context.Context, q Question) error {
 func (s *Store) Get(ctx context.Context, id string) (Question, error) {
 	q := Question{ID: id}
 	var p, a []byte
-	err := s.db.QueryRow(ctx, "SELECT question, plan, answer FROM "+s.questions+" WHERE id = $1", id).Scan(&q.Question, &p, &a)
+	err := s.db.QueryRow(ctx, "SELECT question, plan, answer, coalesce(after, '') FROM "+s.questions+" WHERE id = $1", id).Scan(&q.Question, &p, &a, &q.After)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return q, ErrNotFound
 	}

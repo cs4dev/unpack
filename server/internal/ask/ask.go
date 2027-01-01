@@ -59,6 +59,15 @@ type Result struct {
 	Suggestions []Suggestion   `json:"suggestions,omitempty"`
 	// Why is true when Service.Why can look for the reason behind the change.
 	Why bool `json:"why,omitempty"`
+	// Follow is true when a follow-up can build on this, and FollowUps are suggestions for one.
+	Follow    bool       `json:"follow,omitempty"`
+	FollowUps []FollowUp `json:"follow_ups,omitempty"`
+	// For a follow-up: the questions before it, oldest first, and what it changed and kept of the
+	// last one. Memory is set instead when it does not say what to change.
+	Earlier []Suggestion  `json:"earlier,omitempty"`
+	Changed string        `json:"changed,omitempty"`
+	Kept    string        `json:"kept,omitempty"`
+	Memory  []answer.Part `json:"memory,omitempty"`
 }
 
 // Choice is one meaning of an unclear word.
@@ -144,14 +153,35 @@ func findSaved(match func(questions.Question) bool) (questions.Question, bool) {
 	return questions.Question{}, false
 }
 
-// Ask answers a question. step hears about progress.
-func (s *Service) Ask(ctx context.Context, from Visitor, text string, step func(Step)) (r *Result, err error) {
+// Ask answers a question. after is the id of the answer it was asked from, or empty. step hears
+// about progress.
+func (s *Service) Ask(ctx context.Context, from Visitor, text, after string, step func(Step)) (r *Result, err error) {
 	text = tidy(text)
 	if text == "" || utf8.RuneCountInString(text) > MaxLength {
 		return nil, ErrQuestion
 	}
 	ctx, span := trace.Start(ctx, trace.Chain, "question", text)
 	defer func() { s.endTrace(ctx, span, r, err) }()
+	var before *plan.Plan
+	if after != "" {
+		span.Note("after", after)
+		last, _, err := s.find(ctx, after)
+		if err != nil {
+			return nil, err
+		}
+		last, ok, err := s.remembered(ctx, last)
+		if err != nil {
+			return nil, err
+		}
+		if after = ""; ok {
+			after, before = last.ID, &last.Plan
+			for _, f := range offered(last) {
+				if strings.EqualFold(f.Question, text) {
+					return s.finish(ctx, questions.Question{ID: last.ID + chosenMark + f.mark, Question: f.Question, Plan: f.plan, After: last.ID}, step)
+				}
+			}
+		}
+	}
 	if q, ok := findSaved(func(q questions.Question) bool { return strings.EqualFold(q.Question, text) }); ok {
 		return s.finish(ctx, q, step)
 	}
@@ -159,22 +189,23 @@ func (s *Service) Ask(ctx context.Context, from Visitor, text string, step func(
 	if err != nil {
 		return nil, err
 	}
-	p, calls, err := s.Planner.Plan(ctx, text)
+	p, calls, err := s.Planner.Plan(ctx, text, before)
 	if err = errors.Join(err, settle(calls)); err != nil {
 		return nil, err
 	}
-	q := questions.Question{ID: rand.Text(), Question: text, Plan: askBack(text, p)}
+	q := questions.Question{ID: rand.Text(), Question: text, Plan: askBack(text, p, before), After: after}
 	return s.keep(ctx, q, step)
 }
 
 // Try does what Ask does with a typed question, and returns the plan and the AI calls too. It uses
-// no saved example, counts towards no limit and stores nothing. Only the evals use it.
-func (s *Service) Try(ctx context.Context, text string) (*Result, plan.Plan, []questions.Call, error) {
-	p, calls, err := s.Planner.Plan(ctx, text)
+// no saved example, counts towards no limit and stores nothing. before is for a follow-up. Only the
+// evals use it.
+func (s *Service) Try(ctx context.Context, text string, before *plan.Plan) (*Result, plan.Plan, []questions.Call, error) {
+	p, calls, err := s.Planner.Plan(ctx, text, before)
 	if err != nil {
 		return nil, p, calls, err
 	}
-	p = askBack(text, p)
+	p = askBack(text, p, before)
 	r, err := s.finish(ctx, questions.Question{Question: text, Plan: p}, nil)
 	return r, p, calls, err
 }
@@ -183,7 +214,7 @@ func (s *Service) Try(ctx context.Context, text string) (*Result, plan.Plan, []q
 func (s *Service) Choose(ctx context.Context, id string, metric metrics.ID, step func(Step)) (r *Result, err error) {
 	ctx, span := trace.Start(ctx, trace.Chain, "choice", map[string]string{"question": id, "choice": string(metric)})
 	defer func() { s.endTrace(ctx, span, r, err) }()
-	q, isSaved, err := s.find(ctx, id)
+	q, stored, err := s.find(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -192,47 +223,65 @@ func (s *Service) Choose(ctx context.Context, id string, metric metrics.ID, step
 		return nil, ErrChoice
 	}
 	q.ID, q.Plan, q.Answer = q.ID+chosenMark+string(metric), p, nil
-	if isSaved {
+	if !stored {
 		return s.finish(ctx, q, step)
 	}
 	if done, err := s.Store.Get(ctx, q.ID); err == nil {
-		return result(done), nil
+		return s.result(ctx, done)
 	}
 	return s.keep(ctx, q, step)
 }
 
 // Get finds an earlier result.
 func (s *Service) Get(ctx context.Context, id string) (*Result, error) {
-	q, isSaved, err := s.find(ctx, id)
+	q, stored, err := s.find(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	if isSaved {
+	if !stored {
 		return s.finish(ctx, q, nil)
 	}
-	return result(q), nil
+	return s.result(ctx, q)
 }
 
 // chosenMark joins a question's id and the choice made.
 const chosenMark = "~"
 
-func (s *Service) find(ctx context.Context, id string) (q questions.Question, isSaved bool, err error) {
-	base, choice, chosen := strings.Cut(id, chosenMark)
-	if q, ok := findSaved(func(q questions.Question) bool { return q.ID == base }); ok {
-		if !chosen {
-			return q, true, nil
-		}
-		if q.Plan, err = q.Plan.Choose(metrics.ID(choice)); err != nil {
-			return q, true, ErrNotFound
-		}
-		q.ID = id
-		return q, true, nil
+// find reads a question by its id. An id with a mark is an answer that follows from the one before
+// the mark, by a choice or a suggestion; code works out its plan. stored is false when the answer
+// must still be measured.
+func (s *Service) find(ctx context.Context, id string) (q questions.Question, stored bool, err error) {
+	if q, ok := findSaved(func(q questions.Question) bool { return q.ID == id }); ok {
+		return q, false, nil
 	}
-	if !utf8.ValidString(id) || strings.ContainsRune(id, 0) { // Postgres refuses these with an error
+	if !utf8.ValidString(id) || strings.ContainsRune(id, 0) || strings.Count(id, chosenMark) > mostMarks { // Postgres refuses the first two with an error
 		return q, false, ErrNotFound
 	}
-	q, err = s.Store.Get(ctx, id)
-	return q, false, err
+	base, _, marked := strings.Cut(id, chosenMark)
+	at := strings.LastIndex(id, chosenMark)
+	mark := id[at+1:]
+	_, isSaved := findSaved(func(q questions.Question) bool { return q.ID == base })
+	if _, isChoice := metrics.Get(metrics.ID(mark)); !isSaved && (!marked || isChoice) {
+		if q, err = s.Store.Get(ctx, id); !marked || !errors.Is(err, ErrNotFound) {
+			return q, err == nil, err
+		}
+	}
+	if !marked {
+		return q, false, ErrNotFound
+	}
+	before, _, err := s.find(ctx, id[:at])
+	if err != nil {
+		return q, false, err
+	}
+	if p, err := before.Plan.Choose(metrics.ID(mark)); err == nil {
+		return questions.Question{ID: id, Question: before.Question, Plan: p, After: before.After}, false, nil
+	}
+	for _, f := range followUps(before.Plan) {
+		if f.mark == mark {
+			return questions.Question{ID: id, Question: f.Question, Plan: f.plan, After: before.ID}, false, nil
+		}
+	}
+	return q, false, ErrNotFound
 }
 
 // finish measures what the plan asks for.
@@ -248,7 +297,7 @@ func (s *Service) finish(ctx context.Context, q questions.Question, step func(St
 		}
 		q.Answer = a
 	}
-	return result(q), nil
+	return s.result(ctx, q)
 }
 
 func (s *Service) measure(ctx context.Context, p plan.Plan, step func(Step)) (*answer.Answer, error) {
@@ -276,7 +325,7 @@ func (s *Service) keep(ctx context.Context, q questions.Question, step func(Step
 	return r, s.Store.Save(ctx, q)
 }
 
-func result(q questions.Question) *Result {
+func (s *Service) result(ctx context.Context, q questions.Question) (*Result, error) {
 	r := &Result{ID: q.ID, Question: q.Question, Kind: Answered, Understood: answer.Understood(q.Plan), Answer: q.Answer, Why: why.Offered(q.Answer)}
 	switch q.Plan.Kind {
 	case plan.Clarify:
@@ -291,11 +340,15 @@ func result(q questions.Question) *Result {
 			r.Suggestions = append(r.Suggestions, Suggestion{q.ID, q.Question})
 		}
 	}
-	if from, metric, ok := strings.Cut(q.ID, chosenMark); ok {
-		d, _ := metrics.Get(metrics.ID(metric))
+	if at := strings.LastIndex(q.ID, chosenMark); at >= 0 {
+		from := q.ID[:at]
+		d, chosen := metrics.Get(metrics.ID(q.ID[at+1:]))
+		if !chosen {
+			return r, s.connect(ctx, r, q)
+		}
 		r.Chosen = &Chosen{strings.ToLower(d.Name[:1]) + d.Name[1:], from}
 	}
-	return r
+	return r, s.connect(ctx, r, q)
 }
 
 var refusals = map[plan.Reason]string{
@@ -304,6 +357,7 @@ var refusals = map[plan.Reason]string{
 	plan.OutsideDates:  "The data covers 1 Jun to 29 Nov 2026. Unpack has nothing outside those dates and makes no forecasts.",
 	plan.Unsupported:   "Unpack answers about one district, or about all of them together. It cannot rank districts, or answer about a single restaurant or shop.",
 	plan.OffTopic:      "Unpack only answers questions about the food and grocery delivery orders in its sample data.",
+	plan.Unclear:       "The question does not say which number, service, district or dates it is about.",
 }
 
 var (
@@ -311,8 +365,12 @@ var (
 	whichGMV = regexp.MustCompile(`(?i)\b(net|gross)\b`)
 )
 
-// askBack makes sure "GMV" alone is never guessed, whatever the AI chose (SPEC §4.7).
-func askBack(text string, p plan.Plan) plan.Plan {
+// askBack makes sure "GMV" alone is never guessed, whatever the AI chose (SPEC §4.7). A follow-up
+// keeps the one chosen before.
+func askBack(text string, p plan.Plan, before *plan.Plan) plan.Plan {
+	if before != nil && before.Metric == p.Metric {
+		return p
+	}
 	if (p.Metric == metrics.NetGMV || p.Metric == metrics.GrossGMV) && gmv.MatchString(text) && !whichGMV.MatchString(text) {
 		p.Kind, p.Then, p.Metric = plan.Clarify, p.Kind, ""
 	}

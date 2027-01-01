@@ -16,7 +16,7 @@ import (
 
 // Asker answers questions. *ask.Service does.
 type Asker interface {
-	Ask(ctx context.Context, from ask.Visitor, question string, step func(ask.Step)) (*ask.Result, error)
+	Ask(ctx context.Context, from ask.Visitor, question, after string, step func(ask.Step)) (*ask.Result, error)
 	Choose(ctx context.Context, id string, metric metrics.ID, step func(ask.Step)) (*ask.Result, error)
 	Get(ctx context.Context, id string) (*ask.Result, error)
 	Why(ctx context.Context, from ask.Visitor, id string, step func(why.Step)) (*why.Reason, error)
@@ -33,11 +33,12 @@ func addQuestions(mux *http.ServeMux, asker Asker, who visitors) {
 	mux.HandleFunc("POST /api/questions", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
 			Question string `json:"question"`
+			After    string `json:"after"` // for a follow-up, the answer it was asked from
 		}
 		if read(w, r, &in) {
 			from := who.identify(w, r)
 			inSteps(w, r, func(ctx context.Context, step func(ask.Step)) (*ask.Result, error) {
-				return asker.Ask(ctx, from, in.Question, step)
+				return asker.Ask(ctx, from, in.Question, in.After, step)
 			})
 		}
 	})

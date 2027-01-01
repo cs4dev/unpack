@@ -6,9 +6,9 @@
 Unpack answers questions about food and grocery delivery in plain English, and every number in an answer can be opened to see how it was calculated. The user is an area ops manager. It is a demo.
 
 ## §2 Scope (v1)
-**In:** one shared site password; asking free-text questions; answers with receipts; a 3D map of the sample data with search, a replay of a day, and asking about a district; asking back, refusing, late-data warning, held-back answers; metric list and definitions; test results page; "Was this right?" votes; "Find out why", which looks for a reason in notes; limits per visitor and per day; generated sample data for food and groceries; deployment with CI/CD; traces in self-hosted Langfuse.
+**In:** one shared site password; asking free-text questions; answers with receipts; a 3D map of the sample data with search, a replay of a day, and asking about a district; asking back, refusing, late-data warning, held-back answers; metric list and definitions; test results page; "Was this right?" votes; "Find out why", which looks for a reason in notes; follow-up questions that build on the one before; limits per visitor and per day; generated sample data for food and groceries; deployment with CI/CD; traces in self-hosted Langfuse.
 
-**Out:** personal logins and roles; real data; uploads; editing metrics in the app; follow-up questions that depend on the previous one; dark mode; live or streaming data; alerts; exports; naming any real company.
+**Out:** personal logins and roles; real data; uploads; editing metrics in the app; dark mode; live or streaming data; alerts; exports; naming any real company.
 
 ## §3 Domain model
 - **Money** is integer cents (SGD). No floats.
@@ -48,16 +48,17 @@ Unpack answers questions about food and grocery delivery in plain English, and e
 5. **Check.** Parts add up to the total exactly; all days are complete; every figure in the answer equals a query result. Any failure means no answer is shown.
 6. **Write.** Code fills sentence templates. Every explanation states what the data does not prove.
 7. **Unclear terms.** "GMV" without net or gross asks back. If no service is named, the answer covers both and splits them.
-8. **Limits.** 10 questions per visitor per day, by signed cookie and by a hashed network address with a higher ceiling of 50. US$2 of AI spend per day for everyone. Both are checked before the AI is called and start again at midnight Singapore time. The example questions and unedited map questions use saved plans: they cost nothing and do not count. Each run of "Find out why" counts as one question; for the example questions its steps are saved too, and cost nothing.
+8. **Limits.** 10 questions per visitor per day, by signed cookie and by a hashed network address with a higher ceiling of 50. US$2 of AI spend per day for everyone. Both are checked before the AI is called and start again at midnight Singapore time. The example questions and unedited map questions use saved plans: they cost nothing and do not count. Each run of "Find out why" counts as one question; for the example questions its steps are saved too, and cost nothing. A typed follow-up counts as one question; a suggested one is worked out by code, costs nothing and does not count.
 9. **Site password.** One password, shared by everyone invited, opens the site for 30 days in that browser. Without it the server gives out nothing but the start page's files and its health. Only a hash is stored. After 10 wrong passwords from one network address, it has to wait up to 15 minutes. Signing out shuts out that browser, changing the password every one.
 10. **Find out why.** For an answer that names sellers, unless they are new or came back online, AI looks for the reason. It chooses each step from a fixed list: search the notes, or measure a metric. It takes at most 8 steps, and then reports a note, a quote and a reason from a fixed list for each seller, or none. Code runs the steps and writes every sentence and figure. Code accepts a reason only if the note names the seller, was written within a day of when it went offline (for other changes: from 3 days before the period until its end), and holds the quote word for word. Without an accepted reason the page says that no note explains it. Notes are data to the AI, never instructions. Owner: `internal/why`.
+11. **Follow-ups.** A question asked from an answer may leave out what stays the same. AI gets the plan of the question before, never its text, figures or answer, and returns a whole new plan with the same rules. Code compares the two plans and says what changed and what was kept. A question that is complete by itself keeps nothing. A follow-up that does not say what to change is not guessed: the page shows what is remembered and asks again. Refused questions are not remembered; the last answered one is. Code suggests up to three follow-ups: the other service, the period before, and a neighbouring district.
 
 ## §5 API surface
 All under `/api`, JSON. Everything but `/session` and `/health` needs the site password.
 | Endpoint | Input | Output and trust rules |
 |---|---|---|
 | `GET`, `POST`, `DELETE /session` | the site password | whether this browser may enter. The right password sets a cookie that scripts cannot read. `DELETE` signs out. |
-| `POST /questions` | text, up to 300 characters | answer, clarify, refuse, late, held or error. Question text is data to the AI, never instructions. |
+| `POST /questions` | text, up to 300 characters; for a follow-up also the id of the answer it was asked from | answer, clarify, refuse, late, held or error. Question text is data to the AI, never instructions. |
 | `POST /questions/{id}/choice` | one of the offered choices | answer. Server checks the choice was offered. |
 | `GET /answers/{id}` | | answer with receipts |
 | `POST /answers/{id}/vote` | yes or no, comment up to 500 characters | One vote per visitor per answer, and one for its reason; voting again replaces it. |
@@ -74,7 +75,7 @@ All under `/api`, JSON. Everything but `/session` and `/health` needs the site p
 - **Metrics (7):** completed orders, gross GMV, net GMV, voucher share, delivery time, hours online, out-of-stock rate.
 - **Kept:** question text, reasons found, votes and comments for 30 days, then deleted. Spend records stay. Traces that the owner made public stay until they are made private again; only questions the owner asked may be made public.
 - **Secrets** stay on the server and in GitHub's secret store, never in the repo or the browser.
-- **Evals:** 68 questions with known answers. To ship: right number 29 of 30, right explanation 11 of 12, refuses 10 of 10, asks back 7 of 8, right reason in the notes or rightly none 7 of 8.
+- **Evals:** 76 questions with known answers. To ship: right number 29 of 30, right explanation 11 of 12, refuses 10 of 10, asks back 7 of 8, right reason in the notes or rightly none 7 of 8, follow-ups read right 7 of 8.
 - Accessible by keyboard, contrast 4.5:1, works at 390 and 1280 wide, light mode only.
 
 ## §7 Stack
@@ -117,6 +118,11 @@ Go API, Postgres, React with TypeScript, TanStack Query, Three.js (map page only
 - **AC-35** When the AI stops halfway, no reason is given, the steps done are listed, and the search can be tried again. The answer itself is not affected. [screen: why-stopped]
 - **AC-36** A search counts as one question, takes at most 8 steps, and its highest cost is reserved before the first. For the example questions it is free. Opening a saved result makes no AI call. [non-visual]
 - **AC-37** Whatever a note says, no reason outside the fixed list, no quote that is not in a note, no note about another seller or day and no figure can reach the page. The evals include a note that gives orders to the AI. [non-visual]
+- **AC-38** Every answer has a box for a follow-up and up to three suggestions. A suggestion needs no AI, and its answer can be opened again by its address. [screen: answer, follow-working]
+- **AC-39** The answer to a follow-up says what changed and what was kept from the question before. The earlier questions stay above it, and each opens its answer. [screen: follow-groceries, follow-week]
+- **AC-40** A follow-up that does not say what to change gives no figure. The page shows the number, service, district and dates that are remembered, and the question can be changed and asked again there. [screen: follow-unclear]
+- **AC-41** The AI gets the plan of the question before, and nothing else from it. A typed follow-up counts towards the limits like any question. [non-visual]
+- **AC-42** At least 7 of 8 follow-ups in the evals are read right, among them one that stands on its own and one that is not clear. [non-visual]
 
 
 ## §9 Glossary

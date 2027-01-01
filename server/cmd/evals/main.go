@@ -220,7 +220,7 @@ func try(ctx context.Context, s *ask.Service, c testCase) outcome {
 	if c.Group == "why" {
 		o.why, _, calls, o.err = s.TryWhy(ctx, planOf(c))
 	} else {
-		o.reply, o.plan, calls, o.err = s.Try(ctx, c.Question)
+		o.reply, o.plan, calls, o.err = s.Try(ctx, c.Question, c.Before)
 	}
 	o.took = time.Since(start)
 	if o.err != nil {

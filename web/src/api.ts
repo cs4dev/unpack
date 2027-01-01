@@ -143,6 +143,14 @@ export type Result = {
   reason?: string
   suggestions?: { id: string; question: string }[]
   why?: boolean // whether "Find out why" can look for a reason
+  follow?: boolean // whether a follow-up can build on this
+  follow_ups?: { question: string; note: string }[]
+  // For a follow-up: the questions before it, and what it changed and kept of the last one, or what
+  // is remembered when it does not say what to change.
+  earlier?: { id: string; question: string }[]
+  changed?: string
+  kept?: string
+  memory?: { label: string; text: string }[]
 }
 export type Step = { step: 'understood' | 'measured' | 'split'; understood?: Line }
 
