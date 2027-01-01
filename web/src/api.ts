@@ -22,6 +22,11 @@ export async function signIn(password: string) {
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? 'failed')
 }
 
+export async function signOut() {
+  const res = await fetch('/api/session', { method: 'DELETE' })
+  if (!res.ok) throw new Error('failed')
+}
+
 // A question could not be answered. The code comes from the server, or is "failed".
 export class AskError extends Error {}
 

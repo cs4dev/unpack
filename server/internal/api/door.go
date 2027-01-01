@@ -92,7 +92,13 @@ func (d *Door) guard(next http.Handler) http.Handler {
 func (d *Door) addSession(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/session", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
-		reply(w, http.StatusOK, map[string]bool{"open": d.open(r)})
+		reply(w, http.StatusOK, map[string]bool{"open": d.open(r), "password": d.hash != nil})
+	})
+	mux.HandleFunc("DELETE /api/session", func(w http.ResponseWriter, r *http.Request) {
+		gone := lasting(r, accessCookie, "")
+		gone.MaxAge = -1
+		http.SetCookie(w, gone)
+		w.WriteHeader(http.StatusNoContent)
 	})
 	mux.HandleFunc("POST /api/session", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {

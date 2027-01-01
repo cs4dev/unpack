@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link, NavLink } from 'react-router'
+import { SignOut } from './SignOut'
 
 // A page joins the navigation when it is built.
 const pages = [
@@ -50,12 +51,13 @@ export function Layout({ title, width = 'normal', children }: { title: string; w
       </header>
       <main className={`mx-auto flex-1 pt-8 pb-11 lg:pb-18 ${widths[width]}`}>{children}</main>
       <footer className="border-t border-line text-[13px] text-muted">
-        <p className={`${bar} pt-5 pb-14`}>
-          <span>
+        <div className={`${bar} justify-between pt-3 pb-14`}>
+          <p>
             <b className="mr-2.5 text-ink">Sample data</b>
             Restaurants, shops and figures are fictional. Dates are relative to Mon 30 Nov 2026.
-          </span>
-        </p>
+          </p>
+          <SignOut />
+        </div>
       </footer>
     </div>
   )

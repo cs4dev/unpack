@@ -90,6 +90,13 @@ test('without the site password only the password page shows', () => {
   expect(html).toContain('figures are fictional')
 })
 
+test('pages offer to sign out when the site has a password', () => {
+  for (const path of ['/', '/ask', '/nowhere']) {
+    expect(render(path, [[['session'], { open: true, password: true }]])).toContain('Sign out')
+    expect(render(path, [[['session'], { open: true, password: false }]])).not.toContain('Sign out')
+  }
+})
+
 test('the ask page offers the examples', () => {
   const html = render('/ask')
   expect(html).toContain('maxLength="300"')
@@ -144,7 +151,12 @@ test('a chosen meaning can be changed', () => {
   expect(html).toContain('href="/answers/q"')
 })
 
-const inRouter = (page: React.ReactNode) => renderToString(<StaticRouter location="/ask">{page}</StaticRouter>).replaceAll('<!-- -->', '')
+const inRouter = (page: React.ReactNode) =>
+  renderToString(
+    <QueryClientProvider client={new QueryClient()}>
+      <StaticRouter location="/ask">{page}</StaticRouter>
+    </QueryClientProvider>,
+  ).replaceAll('<!-- -->', '')
 
 test('the working page shows how the question was understood', () => {
   const html = inRouter(<Working question="Why?" steps={[{ step: 'understood', understood }]} onCancel={() => {}} />)

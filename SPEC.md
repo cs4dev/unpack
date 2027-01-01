@@ -46,13 +46,13 @@ Unpack answers questions about food and grocery delivery in plain English, and e
 6. **Write.** Code fills sentence templates. Every explanation states what the data does not prove.
 7. **Unclear terms.** "GMV" without net or gross asks back. If no service is named, the answer covers both and splits them.
 8. **Limits.** 10 questions per visitor per day, by signed cookie and by a hashed network address with a higher ceiling of 50. US$2 of AI spend per day for everyone. Both are checked before the AI is called and start again at midnight Singapore time. The example questions and unedited map questions use saved plans: they cost nothing and do not count.
-9. **Site password.** One password, shared by everyone invited, opens the site for 30 days in that browser. Without it the server gives out nothing but the start page's files and its health. Only a hash is stored. After 10 wrong passwords from one network address, it has to wait up to 15 minutes. Changing the password shuts out every browser.
+9. **Site password.** One password, shared by everyone invited, opens the site for 30 days in that browser. Without it the server gives out nothing but the start page's files and its health. Only a hash is stored. After 10 wrong passwords from one network address, it has to wait up to 15 minutes. Signing out shuts out that browser, changing the password every one.
 
 ## §5 API surface
 All under `/api`, JSON. Everything but `/session` and `/health` needs the site password.
 | Endpoint | Input | Output and trust rules |
 |---|---|---|
-| `GET /session`, `POST /session` | the site password | whether this browser may enter. The right password sets a cookie that scripts cannot read. |
+| `GET`, `POST`, `DELETE /session` | the site password | whether this browser may enter. The right password sets a cookie that scripts cannot read. `DELETE` signs out. |
 | `POST /questions` | text, up to 300 characters | answer, clarify, refuse, late, held or error. Question text is data to the AI, never instructions. |
 | `POST /questions/{id}/choice` | one of the offered choices | answer. Server checks the choice was offered. |
 | `GET /answers/{id}` | | answer with receipts |
@@ -102,7 +102,7 @@ Go API, Postgres, React with TypeScript, TanStack Query, Three.js (map page only
 - **AC-26** The selected district's label on the map offers "Zoom in", which fills the map with that district; "Zoom out" shows all districts again. Selecting another district while zoomed moves to it. Zooming changes no figure. [screen: map]
 - **AC-27** Zoomed in, the map is flat and shows OneMap streets, sharp down to street names, with the district's outline and its stores as pins. It can be panned and zoomed further. Pins that are close together group until zoomed in. Choosing a pin shows the store's name, orders and change, and the stores with the biggest change are labelled. The stores are also in a list that works by keyboard. If the streets fail to load, the outline and pins still work. [screen: map]
 - **AC-28** The zoomed map says that stores and their positions are made up. Store names come only from the generator's made-up names, with no known brand among them. [screen: map]
-- **AC-29** Every address first asks for the site password, and then opens the page asked for. A wrong password says so and lets the visitor try again; an eye button shows or hides what is typed. No data of Unpack can be read without the password, guesses are slowed down, and the password is never stored or logged. [screen: password, password-wrong]
+- **AC-29** Every address first asks for the site password, and then opens the page asked for. A wrong password says so and lets the visitor try again; an eye button shows or hides what is typed. No data of Unpack can be read without the password, guesses are slowed down, and the password is never stored or logged. "Sign out" at the bottom of every page returns to the password. [screen: password, password-wrong, welcome]
 - **AC-30** On phones, only the icon stands above the form, for the password and for the question. [screen: password, welcome]
 
 

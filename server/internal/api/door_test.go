@@ -38,7 +38,7 @@ func TestDoor(t *testing.T) {
 		for _, c := range [][2]string{
 			{"GET", "/api/metrics"}, {"GET", "/api/metrics/net_gmv"}, {"GET", "/api/evals/latest"}, {"GET", "/api/map?service=food"},
 			{"GET", "/api/map/stores"}, {"GET", "/api/places?q=a"}, {"GET", "/api/answers/a"}, {"POST", "/api/questions"},
-			{"POST", "/api/questions/a/choice"}, {"GET", "/api/nope"}, {"DELETE", "/api/session"}, {"POST", "/api/health"},
+			{"POST", "/api/questions/a/choice"}, {"GET", "/api/nope"}, {"PUT", "/api/session"}, {"POST", "/api/health"},
 		} {
 			if w := send(h, c[0], c[1], `{"question":"hello"}`, me); w.Code != 401 || w.Body.String() != "{\"error\":\"password\"}\n" {
 				t.Errorf("%s %s: got %d %q", c[0], c[1], w.Code, w.Body)
@@ -56,7 +56,7 @@ func TestDoor(t *testing.T) {
 		if w := send(h, "GET", "/api/health", "", me); w.Code != 200 {
 			t.Errorf("health: got %d", w.Code)
 		}
-		if w := send(h, "GET", "/api/session", "", me); w.Body.String() != "{\"open\":false}\n" {
+		if w := send(h, "GET", "/api/session", "", me); w.Body.String() != "{\"open\":false,\"password\":true}\n" {
 			t.Errorf("session: got %q", w.Body)
 		}
 	})
@@ -74,8 +74,14 @@ func TestDoor(t *testing.T) {
 		if w := send(h, "GET", "/api/metrics", "", me, access); w.Code != 200 {
 			t.Errorf("metrics: got %d", w.Code)
 		}
-		if w := send(h, "GET", "/api/session", "", me, access); w.Body.String() != "{\"open\":true}\n" {
+		if w := send(h, "GET", "/api/session", "", me, access); w.Body.String() != "{\"open\":true,\"password\":true}\n" {
 			t.Errorf("session: got %q", w.Body)
+		}
+	})
+	t.Run("signing out", func(t *testing.T) {
+		w := send(h, "DELETE", "/api/session", "", me, access)
+		if set := w.Result().Cookies(); w.Code != 204 || len(set) != 1 || set[0].Name != access.Name || set[0].Path != access.Path || set[0].MaxAge >= 0 {
+			t.Errorf("got %d %v", w.Code, set)
 		}
 	})
 	t.Run("a made-up cookie, and a new password", func(t *testing.T) {

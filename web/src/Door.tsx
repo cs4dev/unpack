@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react'
-import { get, signIn } from './api'
+import { signIn } from './api'
+import { useSession } from './SignOut'
 import { filled, SampleData, Start } from './Start'
 
 const problems: Record<string, string> = {
@@ -10,7 +11,7 @@ const problems: Record<string, string> = {
 
 // Shows the page asked for once the server knows the visitor has the site password.
 export function Door({ children }: { children: ReactNode }) {
-  const session = useQuery({ queryKey: ['session'], queryFn: () => get<{ open: boolean }>('/session'), staleTime: Number.POSITIVE_INFINITY })
+  const session = useSession()
   if (session.isPending) return null
   // When the server does not answer, each page says so itself.
   return session.data?.open === false ? <SignIn /> : children
@@ -23,7 +24,7 @@ export function SignIn() {
   const input = useRef<HTMLInputElement>(null)
   const entering = useMutation({
     mutationFn: signIn,
-    onSuccess: () => queries.setQueryData(['session'], { open: true }),
+    onSuccess: () => queries.setQueryData(['session'], { open: true, password: true }),
     onError: () => setPassword(''),
   })
   useEffect(() => {

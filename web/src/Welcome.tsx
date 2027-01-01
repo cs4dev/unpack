@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { useQuestion } from './Ask'
+import { SignOut } from './SignOut'
 import { filled, SampleData, Start, wide } from './Start'
 import { link } from './ui'
 
@@ -28,6 +29,9 @@ export function Welcome() {
           </Link>
         </p>
         <SampleData> Questions are read by an AI service and saved, so leave out personal details.</SampleData>
+        <p className="mt-1 text-[13px]">
+          <SignOut />
+        </p>
       </form>
     </Start>
   )
