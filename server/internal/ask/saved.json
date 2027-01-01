@@ -1,0 +1,38 @@
+[
+  {
+    "id": "tampines-food-orders",
+    "question": "Why did food orders drop in Tampines last week?",
+    "note": "Finds what the drop is made of",
+    "plan": { "kind": "explain", "metric": "completed_orders", "service": "food", "district": "Tampines", "dates": { "from": "2026-11-23", "to": "2026-11-29" } }
+  },
+  {
+    "id": "woodlands-grocery-orders",
+    "question": "Why did grocery orders drop in Woodlands last week?",
+    "note": "Checks shops and stock",
+    "plan": { "kind": "explain", "metric": "completed_orders", "service": "groceries", "district": "Woodlands", "dates": { "from": "2026-11-23", "to": "2026-11-29" } }
+  },
+  {
+    "id": "tampines-food-gmv",
+    "question": "What was food GMV in Tampines last week?",
+    "note": "Asks which GMV you mean",
+    "plan": { "kind": "clarify", "then": "lookup", "service": "food", "district": "Tampines", "dates": { "from": "2026-11-23", "to": "2026-11-29" } }
+  },
+  {
+    "id": "competitor",
+    "question": "Did those customers order from a competitor instead?",
+    "note": "Says it cannot know",
+    "plan": { "kind": "refuse", "reason": "other_platform" }
+  },
+  {
+    "id": "bedok-food-yesterday",
+    "question": "How many food orders did Bedok have yesterday?",
+    "note": "Warns that data is late",
+    "plan": { "kind": "lookup", "metric": "completed_orders", "service": "food", "district": "Bedok", "dates": { "from": "2026-11-29", "to": "2026-11-29" } }
+  },
+  {
+    "id": "punggol-restaurants",
+    "question": "Which restaurants in Punggol grew last week?",
+    "note": "Holds back an answer that fails a check",
+    "plan": { "kind": "explain", "metric": "completed_orders", "service": "food", "district": "Punggol", "dates": { "from": "2026-11-23", "to": "2026-11-29" } }
+  }
+]

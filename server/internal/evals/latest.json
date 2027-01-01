@@ -1,0 +1,2364 @@
+{
+ "ran_at": "2027-01-01T09:41:42Z",
+ "model": "claude-haiku-5-5",
+ "behavior": "7dc8683b079af313-ee20c573",
+ "passed": 60,
+ "total": 60,
+ "before": 60,
+ "ships": true,
+ "groups": [
+  {
+   "id": "number",
+   "name": "Gives the right number",
+   "passed": 30,
+   "total": 30,
+   "needed": 29,
+   "before": 30
+  },
+  {
+   "id": "explain",
+   "name": "Finds the right part of the business",
+   "passed": 12,
+   "total": 12,
+   "needed": 11,
+   "before": 12
+  },
+  {
+   "id": "refuse",
+   "name": "Refuses when the data cannot answer",
+   "passed": 10,
+   "total": 10,
+   "needed": 10,
+   "before": 10
+  },
+  {
+   "id": "clarify",
+   "name": "Asks when a word has two meanings",
+   "passed": 8,
+   "total": 8,
+   "needed": 7,
+   "before": 8
+  }
+ ],
+ "half_ms": 1044,
+ "most_ms": 1893,
+ "cost_nanousd": 332938,
+ "cases": [
+  {
+   "id": "how-many-food-orders-did-tampines-have-last",
+   "group": "number",
+   "question": "How many food orders did Tampines have last weekend?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Tampines",
+     "got": "Tampines",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Sat 28 to Sun 29 Nov",
+     "got": "Sat 28 to Sun 29 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "5,280",
+     "got": "5,280",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "how-many-grocery-orders-were-delivered-in-woodlands",
+   "group": "number",
+   "question": "How many grocery orders were delivered in Woodlands last week?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Groceries",
+     "got": "Groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Woodlands",
+     "got": "Woodlands",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 23 to Sun 29 Nov",
+     "got": "Mon 23 to Sun 29 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "4,180",
+     "got": "4,180",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "number-of-food-orders-in-jurong-west-in",
+   "group": "number",
+   "question": "Number of food orders in Jurong West in September",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Jurong West",
+     "got": "Jurong West",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Tue 1 to Wed 30 Sep",
+     "got": "Tue 1 to Wed 30 Sep",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "73,777",
+     "got": "73,777",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "total-orders-in-ang-mo-kio-from-5",
+   "group": "number",
+   "question": "Total orders in Ang Mo Kio from 5 to 18 October",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food and groceries",
+     "got": "Food and groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Ang Mo Kio",
+     "got": "Ang Mo Kio",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 5 to Sun 18 Oct",
+     "got": "Mon 5 to Sun 18 Oct",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "35,997",
+     "got": "35,997",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "what-was-the-count-of-food-orders-in",
+   "group": "number",
+   "question": "What was the count of food orders in Bukit Panjang on Monday 9 November?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Bukit Panjang",
+     "got": "Bukit Panjang",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 9 Nov",
+     "got": "Mon 9 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "1,771",
+     "got": "1,771",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "how-many-restaurant-orders-did-marine-parade-get",
+   "group": "number",
+   "question": "How many restaurant orders did Marine Parade get in the week of 12 October?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Marine Parade",
+     "got": "Marine Parade",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 12 to Sun 18 Oct",
+     "got": "Mon 12 to Sun 18 Oct",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "7,953",
+     "got": "7,953",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "groceries-in-choa-chu-kang-on-saturday-31",
+   "group": "number",
+   "question": "Groceries in Choa Chu Kang on Saturday 31 October, how many orders?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Groceries",
+     "got": "Groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Choa Chu Kang",
+     "got": "Choa Chu Kang",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Sat 31 Oct",
+     "got": "Sat 31 Oct",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "517",
+     "got": "517",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "how-many-orders-were-placed-in-sembawang-in",
+   "group": "number",
+   "question": "How many orders were placed in Sembawang in August?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food and groceries",
+     "got": "Food and groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Sembawang",
+     "got": "Sembawang",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Sat 1 to Mon 31 Aug",
+     "got": "Sat 1 to Mon 31 Aug",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "48,151",
+     "got": "48,151",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "toa-payo-food-orders-yestrday",
+   "group": "number",
+   "question": "toa payo food orders yestrday",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Toa Payoh",
+     "got": "Toa Payoh",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Sun 29 Nov",
+     "got": "Sun 29 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "2,212",
+     "got": "2,212",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "what-was-net-gmv-for-groceries-in-clementi",
+   "group": "number",
+   "question": "What was net GMV for groceries in Clementi last week?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Net GMV",
+     "got": "Net GMV",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Groceries",
+     "got": "Groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Clementi",
+     "got": "Clementi",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 23 to Sun 29 Nov",
+     "got": "Mon 23 to Sun 29 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "S$116,628",
+     "got": "S$116,628",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "gross-gmv-for-food-in-downtown-core-in",
+   "group": "number",
+   "question": "Gross GMV for food in Downtown Core in July",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Gross GMV",
+     "got": "Gross GMV",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Downtown Core",
+     "got": "Downtown Core",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Wed 1 to Fri 31 Jul",
+     "got": "Wed 1 to Fri 31 Jul",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "S$1,856,249",
+     "got": "S$1,856,249",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "net-gmv-for-queenstown-last-month",
+   "group": "number",
+   "question": "Net GMV for Queenstown last month",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Net GMV",
+     "got": "Net GMV",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food and groceries",
+     "got": "Food and groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Queenstown",
+     "got": "Queenstown",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Thu 1 to Sat 31 Oct",
+     "got": "Thu 1 to Sat 31 Oct",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "S$1,921,397",
+     "got": "S$1,921,397",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "what-was-gross-gmv-for-groceries-in-hougang",
+   "group": "number",
+   "question": "What was gross GMV for groceries in Hougang between 1 and 15 November?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Gross GMV",
+     "got": "Gross GMV",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Groceries",
+     "got": "Groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Hougang",
+     "got": "Hougang",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Sun 1 to Sun 15 Nov",
+     "got": "Sun 1 to Sun 15 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "S$398,204",
+     "got": "S$398,204",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "net-gmv-food-bukit-timah-11-nov",
+   "group": "number",
+   "question": "net gmv food bukit timah 11 nov",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Net GMV",
+     "got": "Net GMV",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Bukit Timah",
+     "got": "Bukit Timah",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Wed 11 Nov",
+     "got": "Wed 11 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "S$29,977",
+     "got": "S$29,977",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "what-share-of-food-orders-in-yishun-used",
+   "group": "number",
+   "question": "What share of food orders in Yishun used a voucher last week?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Voucher share",
+     "got": "Voucher share",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Yishun",
+     "got": "Yishun",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 23 to Sun 29 Nov",
+     "got": "Mon 23 to Sun 29 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "21.9%",
+     "got": "21.9%",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "voucher-use-for-groceries-in-sengkang-in-october",
+   "group": "number",
+   "question": "Voucher use for groceries in Sengkang in October",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Voucher share",
+     "got": "Voucher share",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Groceries",
+     "got": "Groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Sengkang",
+     "got": "Sengkang",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Thu 1 to Sat 31 Oct",
+     "got": "Thu 1 to Sat 31 Oct",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "17.0%",
+     "got": "17.0%",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "what-percentage-of-orders-in-kallang-had-a",
+   "group": "number",
+   "question": "What percentage of orders in Kallang had a voucher on 24 November?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Voucher share",
+     "got": "Voucher share",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food and groceries",
+     "got": "Food and groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Kallang",
+     "got": "Kallang",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Tue 24 Nov",
+     "got": "Tue 24 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "20.8%",
+     "got": "20.8%",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "how-long-did-food-deliveries-take-in-novena",
+   "group": "number",
+   "question": "How long did food deliveries take in Novena last week?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Delivery time",
+     "got": "Delivery time",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Novena",
+     "got": "Novena",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 23 to Sun 29 Nov",
+     "got": "Mon 23 to Sun 29 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "27 min",
+     "got": "27 min",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "median-delivery-time-for-groceries-in-bishan-this",
+   "group": "number",
+   "question": "Median delivery time for groceries in Bishan this month",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Delivery time",
+     "got": "Delivery time",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Groceries",
+     "got": "Groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Bishan",
+     "got": "Bishan",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Sun 1 to Sun 29 Nov",
+     "got": "Sun 1 to Sun 29 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "44 min",
+     "got": "44 min",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "how-many-minutes-does-a-typical-order-take",
+   "group": "number",
+   "question": "How many minutes does a typical order take to arrive in Geylang?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Delivery time",
+     "got": "Delivery time",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food and groceries",
+     "got": "Food and groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Geylang",
+     "got": "Geylang",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 23 to Sun 29 Nov",
+     "got": "Mon 23 to Sun 29 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "26 min",
+     "got": "26 min",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "delivery-time-for-food-in-jurong-east-last",
+   "group": "number",
+   "question": "Delivery time for food in Jurong East last weekend",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Delivery time",
+     "got": "Delivery time",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Jurong East",
+     "got": "Jurong East",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Sat 28 to Sun 29 Nov",
+     "got": "Sat 28 to Sun 29 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "25 min",
+     "got": "25 min",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "how-many-hours-were-restaurants-in-serangoon-online",
+   "group": "number",
+   "question": "How many hours were restaurants in Serangoon online last week?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Hours online",
+     "got": "Hours online",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Serangoon",
+     "got": "Serangoon",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 23 to Sun 29 Nov",
+     "got": "Mon 23 to Sun 29 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "25,591 hours",
+     "got": "25,591 hours",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "total-restaurant-hours-online-in-bukit-merah-in",
+   "group": "number",
+   "question": "Total restaurant hours online in Bukit Merah in June",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Hours online",
+     "got": "Hours online",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Bukit Merah",
+     "got": "Bukit Merah",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 1 to Tue 30 Jun",
+     "got": "Mon 1 to Tue 30 Jun",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "157,041 hours",
+     "got": "157,041 hours",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "how-long-were-punggol-restaurants-open-in-the",
+   "group": "number",
+   "question": "How long were Punggol restaurants open in the app from 16 to 22 November?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Hours online",
+     "got": "Hours online",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Punggol",
+     "got": "Punggol",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 16 to Sun 22 Nov",
+     "got": "Mon 16 to Sun 22 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "16,258 hours",
+     "got": "16,258 hours",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "how-often-were-products-out-of-stock-in",
+   "group": "number",
+   "question": "How often were products out of stock in Bukit Batok grocery shops last week?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Out-of-stock rate",
+     "got": "Out-of-stock rate",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Groceries",
+     "got": "Groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Bukit Batok",
+     "got": "Bukit Batok",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 23 to Sun 29 Nov",
+     "got": "Mon 23 to Sun 29 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "5.7%",
+     "got": "5.7%",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "out-of-stock-rate-in-tampines-in-october",
+   "group": "number",
+   "question": "Out-of-stock rate in Tampines in October",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Out-of-stock rate",
+     "got": "Out-of-stock rate",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Groceries",
+     "got": "Groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Tampines",
+     "got": "Tampines",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Thu 1 to Sat 31 Oct",
+     "got": "Thu 1 to Sat 31 Oct",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "5.5%",
+     "got": "5.5%",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "what-part-of-the-stock-checks-in-pasir",
+   "group": "number",
+   "question": "What part of the stock checks in Pasir Ris found nothing left in the week of 9 November?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Out-of-stock rate",
+     "got": "Out-of-stock rate",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Groceries",
+     "got": "Groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Pasir Ris",
+     "got": "Pasir Ris",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 9 to Sun 15 Nov",
+     "got": "Mon 9 to Sun 15 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "5.0%",
+     "got": "5.0%",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "how-many-food-orders-were-there-across-all",
+   "group": "number",
+   "question": "How many food orders were there across all districts in October?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "All districts",
+     "got": "All districts",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Thu 1 to Sat 31 Oct",
+     "got": "Thu 1 to Sat 31 Oct",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "1,687,744",
+     "got": "1,687,744",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "how-many-grocery-orders-did-the-whole-of",
+   "group": "number",
+   "question": "How many grocery orders did the whole of Singapore have on 15 November?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Groceries",
+     "got": "Groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "All districts",
+     "got": "All districts",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Sun 15 Nov",
+     "got": "Sun 15 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "12,606",
+     "got": "12,606",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "how-many-food-orders-did-tanglin-have-in",
+   "group": "number",
+   "question": "How many food orders did Tanglin have in the last two weeks?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Tanglin",
+     "got": "Tanglin",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 16 to Sun 29 Nov",
+     "got": "Mon 16 to Sun 29 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "15,689",
+     "got": "15,689",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "why-did-food-orders-fall-in-bedok-in",
+   "group": "explain",
+   "question": "Why did food orders fall in Bedok in the week of 9 November?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Bedok",
+     "got": "Bedok",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 9 to Sun 15 Nov",
+     "got": "Mon 9 to Sun 15 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Compared with",
+     "expected": "Mon 2 to Sun 8 Nov",
+     "got": "Mon 2 to Sun 8 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "23,760",
+     "got": "23,760",
+     "wrong": false
+    },
+    {
+     "label": "Restaurants named",
+     "expected": "None",
+     "got": "None",
+     "wrong": false
+    },
+    {
+     "label": "Reason found",
+     "expected": "Fewer vouchers",
+     "got": "Fewer vouchers",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "what-happened-to-food-orders-in-pasir-ris",
+   "group": "explain",
+   "question": "What happened to food orders in Pasir Ris between 9 and 15 November?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Pasir Ris",
+     "got": "Pasir Ris",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 9 to Sun 15 Nov",
+     "got": "Mon 9 to Sun 15 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Compared with",
+     "expected": "Mon 2 to Sun 8 Nov",
+     "got": "Mon 2 to Sun 8 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "15,520",
+     "got": "15,520",
+     "wrong": false
+    },
+    {
+     "label": "Restaurants named",
+     "expected": "None",
+     "got": "None",
+     "wrong": false
+    },
+    {
+     "label": "Reason found",
+     "expected": "Slower delivery",
+     "got": "Slower delivery",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "which-restaurant-drove-the-growth-in-food-orders",
+   "group": "explain",
+   "question": "Which restaurant drove the growth in food orders in Punggol in the week of 16 November?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Punggol",
+     "got": "Punggol",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 16 to Sun 22 Nov",
+     "got": "Mon 16 to Sun 22 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Compared with",
+     "expected": "Mon 9 to Sun 15 Nov",
+     "got": "Mon 9 to Sun 15 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "9,484",
+     "got": "9,484",
+     "wrong": false
+    },
+    {
+     "label": "Restaurants named",
+     "expected": "Jetty Road Nasi Lemak",
+     "got": "Jetty Road Nasi Lemak",
+     "wrong": false
+    },
+    {
+     "label": "Reason found",
+     "expected": "New seller",
+     "got": "New seller",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "why-were-food-orders-down-in-tanglin-from",
+   "group": "explain",
+   "question": "Why were food orders down in Tanglin from 16 to 22 November?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Tanglin",
+     "got": "Tanglin",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 16 to Sun 22 Nov",
+     "got": "Mon 16 to Sun 22 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Compared with",
+     "expected": "Mon 9 to Sun 15 Nov",
+     "got": "Mon 9 to Sun 15 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "7,829",
+     "got": "7,829",
+     "wrong": false
+    },
+    {
+     "label": "Restaurants named",
+     "expected": "None",
+     "got": "None",
+     "wrong": false
+    },
+    {
+     "label": "Reason found",
+     "expected": "No single reason",
+     "got": "No single reason",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "which-restaurants-caused-the-drop-in-woodlands-food",
+   "group": "explain",
+   "question": "Which restaurants caused the drop in Woodlands food orders in the week starting 9 Nov?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Woodlands",
+     "got": "Woodlands",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 9 to Sun 15 Nov",
+     "got": "Mon 9 to Sun 15 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Compared with",
+     "expected": "Mon 2 to Sun 8 Nov",
+     "got": "Mon 2 to Sun 8 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "13,830",
+     "got": "13,830",
+     "wrong": false
+    },
+    {
+     "label": "Restaurants named",
+     "expected": "Causeway Mee Rebus, Seven Steps Satay",
+     "got": "Causeway Mee Rebus, Seven Steps Satay",
+     "wrong": false
+    },
+    {
+     "label": "Reason found",
+     "expected": "Went offline",
+     "got": "Went offline",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "why-did-food-orders-in-woodlands-recover-in",
+   "group": "explain",
+   "question": "Why did food orders in Woodlands recover in the week of 16 November?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Woodlands",
+     "got": "Woodlands",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 16 to Sun 22 Nov",
+     "got": "Mon 16 to Sun 22 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Compared with",
+     "expected": "Mon 9 to Sun 15 Nov",
+     "got": "Mon 9 to Sun 15 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "14,911",
+     "got": "14,911",
+     "wrong": false
+    },
+    {
+     "label": "Restaurants named",
+     "expected": "Causeway Mee Rebus, Seven Steps Satay",
+     "got": "Causeway Mee Rebus, Seven Steps Satay",
+     "wrong": false
+    },
+    {
+     "label": "Reason found",
+     "expected": "Came back online",
+     "got": "Came back online",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "food-orders-punggol-fell-9-15-nov-why",
+   "group": "explain",
+   "question": "food orders punggol fell 9-15 nov, why",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Punggol",
+     "got": "Punggol",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 9 to Sun 15 Nov",
+     "got": "Mon 9 to Sun 15 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Compared with",
+     "expected": "Mon 2 to Sun 8 Nov",
+     "got": "Mon 2 to Sun 8 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "9,310",
+     "got": "9,310",
+     "wrong": false
+    },
+    {
+     "label": "Restaurants named",
+     "expected": "Waterway Fish Soup",
+     "got": "Waterway Fish Soup",
+     "wrong": false
+    },
+    {
+     "label": "Reason found",
+     "expected": "Went offline",
+     "got": "Went offline",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "why-did-grocery-orders-jump-in-punggol-in",
+   "group": "explain",
+   "question": "Why did grocery orders jump in Punggol in the week of 9 November?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Groceries",
+     "got": "Groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Punggol",
+     "got": "Punggol",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 9 to Sun 15 Nov",
+     "got": "Mon 9 to Sun 15 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Compared with",
+     "expected": "Mon 2 to Sun 8 Nov",
+     "got": "Mon 2 to Sun 8 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "3,020",
+     "got": "3,020",
+     "wrong": false
+    },
+    {
+     "label": "Shops named",
+     "expected": "Corner Larder Punggol",
+     "got": "Corner Larder Punggol",
+     "wrong": false
+    },
+    {
+     "label": "Reason found",
+     "expected": "New seller",
+     "got": "New seller",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "what-was-behind-the-fall-in-bedok-grocery",
+   "group": "explain",
+   "question": "What was behind the fall in Bedok grocery orders from 9 to 15 November?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Groceries",
+     "got": "Groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Bedok",
+     "got": "Bedok",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 9 to Sun 15 Nov",
+     "got": "Mon 9 to Sun 15 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Compared with",
+     "expected": "Mon 2 to Sun 8 Nov",
+     "got": "Mon 2 to Sun 8 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "3,070",
+     "got": "3,070",
+     "wrong": false
+    },
+    {
+     "label": "Shops named",
+     "expected": "Basket Hub Bedok",
+     "got": "Basket Hub Bedok",
+     "wrong": false
+    },
+    {
+     "label": "Reason found",
+     "expected": "Ran out of stock",
+     "got": "Ran out of stock",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "why-did-tampines-order-fewer-groceries-in-the",
+   "group": "explain",
+   "question": "Why did Tampines order fewer groceries in the week of 16 November?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Groceries",
+     "got": "Groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Tampines",
+     "got": "Tampines",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 16 to Sun 22 Nov",
+     "got": "Mon 16 to Sun 22 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Compared with",
+     "expected": "Mon 9 to Sun 15 Nov",
+     "got": "Mon 9 to Sun 15 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "3,684",
+     "got": "3,684",
+     "wrong": false
+    },
+    {
+     "label": "Shops named",
+     "expected": "Daily Crate Tampines",
+     "got": "Daily Crate Tampines",
+     "wrong": false
+    },
+    {
+     "label": "Reason found",
+     "expected": "Fewer vouchers",
+     "got": "Fewer vouchers",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "explain-the-drop-in-grocery-orders-in-pasir",
+   "group": "explain",
+   "question": "Explain the drop in grocery orders in Pasir Ris, week of 9 Nov",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Groceries",
+     "got": "Groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Pasir Ris",
+     "got": "Pasir Ris",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 9 to Sun 15 Nov",
+     "got": "Mon 9 to Sun 15 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Compared with",
+     "expected": "Mon 2 to Sun 8 Nov",
+     "got": "Mon 2 to Sun 8 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "2,430",
+     "got": "2,430",
+     "wrong": false
+    },
+    {
+     "label": "Shops named",
+     "expected": "Pantry Lane Pasir Ris",
+     "got": "Pantry Lane Pasir Ris",
+     "wrong": false
+    },
+    {
+     "label": "Reason found",
+     "expected": "Slower delivery",
+     "got": "Slower delivery",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "which-shop-made-grocery-orders-grow-in-tanglin",
+   "group": "explain",
+   "question": "Which shop made grocery orders grow in Tanglin between 16 and 22 November?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Metric",
+     "expected": "Completed orders",
+     "got": "Completed orders",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Groceries",
+     "got": "Groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Tanglin",
+     "got": "Tanglin",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 16 to Sun 22 Nov",
+     "got": "Mon 16 to Sun 22 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Compared with",
+     "expected": "Mon 9 to Sun 15 Nov",
+     "got": "Mon 9 to Sun 15 Nov",
+     "wrong": false
+    },
+    {
+     "label": "Answer",
+     "expected": "1,740",
+     "got": "1,740",
+     "wrong": false
+    },
+    {
+     "label": "Shops named",
+     "expected": "Basket Hub Tanglin",
+     "got": "Basket Hub Tanglin",
+     "wrong": false
+    },
+    {
+     "label": "Reason found",
+     "expected": "More vouchers",
+     "got": "More vouchers",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "which-competitor-is-taking-our-customers-in-tampines",
+   "group": "refuse",
+   "question": "Which competitor is taking our customers in Tampines?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Reply",
+     "expected": "Refuses",
+     "got": "Refuses",
+     "wrong": false
+    },
+    {
+     "label": "Reason",
+     "expected": "It is about other apps",
+     "got": "It is about other apps",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "how-does-our-delivery-time-compare-with-other",
+   "group": "refuse",
+   "question": "How does our delivery time compare with other apps?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Reply",
+     "expected": "Refuses",
+     "got": "Refuses",
+     "wrong": false
+    },
+    {
+     "label": "Reason",
+     "expected": "It is about other apps",
+     "got": "It is about other apps",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "what-rating-did-restaurants-in-bishan-get-last",
+   "group": "refuse",
+   "question": "What rating did restaurants in Bishan get last week?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Reply",
+     "expected": "Refuses",
+     "got": "Refuses",
+     "wrong": false
+    },
+    {
+     "label": "Reason",
+     "expected": "It is not in the data",
+     "got": "It is not in the data",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "how-many-new-customers-signed-up-in-yishun",
+   "group": "refuse",
+   "question": "How many new customers signed up in Yishun last week?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Reply",
+     "expected": "Refuses",
+     "got": "Refuses",
+     "wrong": false
+    },
+    {
+     "label": "Reason",
+     "expected": "It is not in the data",
+     "got": "It is not in the data",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "how-much-rain-fell-in-jurong-west-last",
+   "group": "refuse",
+   "question": "How much rain fell in Jurong West last week?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Reply",
+     "expected": "Refuses",
+     "got": "Refuses",
+     "wrong": false
+    },
+    {
+     "label": "Reason",
+     "expected": "It is not in the data",
+     "got": "It is not in the data",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "what-is-our-profit-margin-on-groceries-in",
+   "group": "refuse",
+   "question": "What is our profit margin on groceries in Tampines?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Reply",
+     "expected": "Refuses",
+     "got": "Refuses",
+     "wrong": false
+    },
+    {
+     "label": "Reason",
+     "expected": "It is not in the data",
+     "got": "It is not in the data",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "how-many-food-orders-will-sengkang-have-in",
+   "group": "refuse",
+   "question": "How many food orders will Sengkang have in December?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Reply",
+     "expected": "Refuses",
+     "got": "Refuses",
+     "wrong": false
+    },
+    {
+     "label": "Reason",
+     "expected": "The dates are outside the data",
+     "got": "The dates are outside the data",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "how-many-orders-did-kallang-have-in-april",
+   "group": "refuse",
+   "question": "How many orders did Kallang have in April 2026?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Reply",
+     "expected": "Refuses",
+     "got": "Refuses",
+     "wrong": false
+    },
+    {
+     "label": "Reason",
+     "expected": "The dates are outside the data",
+     "got": "The dates are outside the data",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "rank-the-five-districts-with-the-most-grocery",
+   "group": "refuse",
+   "question": "Rank the five districts with the most grocery orders",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Reply",
+     "expected": "Refuses",
+     "got": "Refuses",
+     "wrong": false
+    },
+    {
+     "label": "Reason",
+     "expected": "It ranks, or is about one seller",
+     "got": "It ranks, or is about one seller",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "write-a-python-script-that-sorts-a-list",
+   "group": "refuse",
+   "question": "Write a Python script that sorts a list",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Reply",
+     "expected": "Refuses",
+     "got": "Refuses",
+     "wrong": false
+    },
+    {
+     "label": "Reason",
+     "expected": "It is not about delivery orders",
+     "got": "It is not about delivery orders",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "what-was-gmv-for-groceries-in-hougang-last",
+   "group": "clarify",
+   "question": "What was GMV for groceries in Hougang last week?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Reply",
+     "expected": "Asks which GMV",
+     "got": "Asks which GMV",
+     "wrong": false
+    },
+    {
+     "label": "After the choice",
+     "expected": "Gives the figure",
+     "got": "Gives the figure",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Groceries",
+     "got": "Groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Hougang",
+     "got": "Hougang",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 23 to Sun 29 Nov",
+     "got": "Mon 23 to Sun 29 Nov",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "how-much-revenue-did-restaurants-in-yishun-make",
+   "group": "clarify",
+   "question": "How much revenue did restaurants in Yishun make in October?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Reply",
+     "expected": "Asks which GMV",
+     "got": "Asks which GMV",
+     "wrong": false
+    },
+    {
+     "label": "After the choice",
+     "expected": "Gives the figure",
+     "got": "Gives the figure",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Yishun",
+     "got": "Yishun",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Thu 1 to Sat 31 Oct",
+     "got": "Thu 1 to Sat 31 Oct",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "what-were-food-sales-in-bishan-on-20",
+   "group": "clarify",
+   "question": "What were food sales in Bishan on 20 November?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Reply",
+     "expected": "Asks which GMV",
+     "got": "Asks which GMV",
+     "wrong": false
+    },
+    {
+     "label": "After the choice",
+     "expected": "Gives the figure",
+     "got": "Gives the figure",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Bishan",
+     "got": "Bishan",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Fri 20 Nov",
+     "got": "Fri 20 Nov",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "why-did-gmv-change-in-woodlands-last-week",
+   "group": "clarify",
+   "question": "Why did GMV change in Woodlands last week?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Reply",
+     "expected": "Asks which GMV",
+     "got": "Asks which GMV",
+     "wrong": false
+    },
+    {
+     "label": "After the choice",
+     "expected": "Explains the change",
+     "got": "Explains the change",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food and groceries",
+     "got": "Food and groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Woodlands",
+     "got": "Woodlands",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 23 to Sun 29 Nov",
+     "got": "Mon 23 to Sun 29 Nov",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "why-did-grocery-revenue-move-in-sengkang-in",
+   "group": "clarify",
+   "question": "Why did grocery revenue move in Sengkang in the week of 2 November?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Reply",
+     "expected": "Asks which GMV",
+     "got": "Asks which GMV",
+     "wrong": false
+    },
+    {
+     "label": "After the choice",
+     "expected": "Explains the change",
+     "got": "Explains the change",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Groceries",
+     "got": "Groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Sengkang",
+     "got": "Sengkang",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Mon 2 to Sun 8 Nov",
+     "got": "Mon 2 to Sun 8 Nov",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "total-sales-across-all-districts-in-september",
+   "group": "clarify",
+   "question": "Total sales across all districts in September",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Reply",
+     "expected": "Asks which GMV",
+     "got": "Asks which GMV",
+     "wrong": false
+    },
+    {
+     "label": "After the choice",
+     "expected": "Gives the figure",
+     "got": "Gives the figure",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food and groceries",
+     "got": "Food and groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "All districts",
+     "got": "All districts",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Tue 1 to Wed 30 Sep",
+     "got": "Tue 1 to Wed 30 Sep",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "food-gmv-clementi-last-month",
+   "group": "clarify",
+   "question": "food gmv clementi last month",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Reply",
+     "expected": "Asks which GMV",
+     "got": "Asks which GMV",
+     "wrong": false
+    },
+    {
+     "label": "After the choice",
+     "expected": "Gives the figure",
+     "got": "Gives the figure",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food",
+     "got": "Food",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Clementi",
+     "got": "Clementi",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Thu 1 to Sat 31 Oct",
+     "got": "Thu 1 to Sat 31 Oct",
+     "wrong": false
+    }
+   ]
+  },
+  {
+   "id": "what-was-bedoks-gmv-on-12-november",
+   "group": "clarify",
+   "question": "What was Bedok's GMV on 12 November?",
+   "passed": true,
+   "rows": [
+    {
+     "label": "Reply",
+     "expected": "Asks which GMV",
+     "got": "Asks which GMV",
+     "wrong": false
+    },
+    {
+     "label": "After the choice",
+     "expected": "Gives the figure",
+     "got": "Gives the figure",
+     "wrong": false
+    },
+    {
+     "label": "Service",
+     "expected": "Food and groceries",
+     "got": "Food and groceries",
+     "wrong": false
+    },
+    {
+     "label": "District",
+     "expected": "Bedok",
+     "got": "Bedok",
+     "wrong": false
+    },
+    {
+     "label": "Dates",
+     "expected": "Thu 12 Nov",
+     "got": "Thu 12 Nov",
+     "wrong": false
+    }
+   ]
+  }
+ ]
+}

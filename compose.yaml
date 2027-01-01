@@ -1,0 +1,19 @@
+# The development database. Only this machine can reach it.
+name: unpack
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: unpack
+      POSTGRES_DB: unpack
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Run scripts/init.sh first}
+    ports: ["127.0.0.1:${DB_PORT:-5436}:5432"]
+    volumes: ["db:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U unpack -h 127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  db:

@@ -1,0 +1,49 @@
+@import "tailwindcss";
+@import "preline/variants.css";
+
+@theme {
+  --color-brand: #d70f64;
+  --color-brand-strong: #ad0a50;
+  --color-brand-soft: #fff0f6;
+  --color-ink: #20202b;
+  --color-muted: #5b5c6b;
+  --color-line: #dedee6;
+  --color-soft: #f7f7fb;
+}
+
+/* Light mode only (SPEC §6). */
+:root {
+  color-scheme: light;
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 3px solid #752282;
+  outline-offset: 3px;
+}
+
+/* On the street map: several stores together, and one that stands out. */
+.leaflet-marker-icon.store-group,
+.leaflet-marker-icon.store-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--color-muted);
+  border-radius: 50%;
+  background: #fffffff2;
+  color: var(--color-ink);
+  font: 650 12px/1 var(--font-sans);
+}
+.leaflet-marker-icon.store-group:hover {
+  border-color: var(--color-brand);
+  color: var(--color-brand-strong);
+}
+.leaflet-marker-icon.store-pin {
+  border: 2px solid white;
+  box-shadow: 0 0 0 1.5px var(--color-ink);
+}
+
+/* Focused by the page itself, not by the visitor. */
+[tabindex='-1']:focus-visible {
+  outline: none;
+}

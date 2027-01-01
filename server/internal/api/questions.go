@@ -1,0 +1,124 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"mime"
+	"net/http"
+	"time"
+
+	"unpack/internal/ask"
+	"unpack/internal/metrics"
+)
+
+// Asker answers questions. *ask.Service does.
+type Asker interface {
+	Ask(ctx context.Context, from ask.Visitor, question string, step func(ask.Step)) (*ask.Result, error)
+	Choose(ctx context.Context, id string, metric metrics.ID, step func(ask.Step)) (*ask.Result, error)
+	Get(ctx context.Context, id string) (*ask.Result, error)
+}
+
+const (
+	answerTime = 40 * time.Second // the AI's two tries and the slowest question on the full set
+	largest    = 4 << 10          // bytes; 300 characters fit in any script
+)
+
+func addQuestions(mux *http.ServeMux, asker Asker, who visitors) {
+	mux.HandleFunc("POST /api/questions", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Question string `json:"question"`
+		}
+		if read(w, r, &in) {
+			from := who.identify(w, r)
+			inSteps(w, r, func(ctx context.Context, step func(ask.Step)) (*ask.Result, error) {
+				return asker.Ask(ctx, from, in.Question, step)
+			})
+		}
+	})
+	mux.HandleFunc("POST /api/questions/{id}/choice", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Choice metrics.ID `json:"choice"`
+		}
+		if read(w, r, &in) {
+			inSteps(w, r, func(ctx context.Context, step func(ask.Step)) (*ask.Result, error) {
+				return asker.Choose(ctx, r.PathValue("id"), in.Choice, step)
+			})
+		}
+	})
+	mux.HandleFunc("GET /api/answers/{id}", func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), answerTime)
+		defer cancel()
+		result, err := asker.Get(ctx, r.PathValue("id"))
+		if err != nil {
+			status, body := failure(r, err)
+			reply(w, status, body)
+			return
+		}
+		reply(w, http.StatusOK, result)
+	})
+}
+
+func read(w http.ResponseWriter, r *http.Request, into any) bool {
+	if kind, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); kind != "application/json" {
+		reply(w, http.StatusUnsupportedMediaType, map[string]string{"error": "send application/json"})
+		return false
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, largest)).Decode(into); err != nil {
+		reply(w, http.StatusBadRequest, map[string]string{"error": "the request could not be read"})
+		return false
+	}
+	return true
+}
+
+// inSteps replies with one JSON object per line: each step as it is done, then {"result": …} or
+// {"error": …}. An error before the first step has its usual status code instead.
+func inSteps(w http.ResponseWriter, r *http.Request, work func(context.Context, func(ask.Step)) (*ask.Result, error)) {
+	ctx, cancel := context.WithTimeout(r.Context(), answerTime)
+	defer cancel()
+	started := false
+	line := func(v any) {
+		if !started {
+			w.Header().Set("Content-Type", "application/x-ndjson")
+			started = true
+		}
+		// A write fails when the visitor has left, which also ends ctx and with it the work.
+		_ = json.NewEncoder(w).Encode(v)
+		_ = http.NewResponseController(w).Flush()
+	}
+	result, err := work(ctx, func(s ask.Step) { line(s) })
+	if err != nil {
+		status, body := failure(r, err)
+		if started {
+			line(body)
+		} else {
+			reply(w, status, body)
+		}
+		return
+	}
+	line(map[string]any{"result": result})
+}
+
+// failure says what went wrong. Details go to the log only.
+func failure(r *http.Request, err error) (int, map[string]string) {
+	known := func(status int, code string) (int, map[string]string) {
+		return status, map[string]string{"error": code}
+	}
+	switch {
+	case r.Context().Err() != nil: // nobody is waiting for the reply
+		return known(http.StatusServiceUnavailable, "cancelled")
+	case errors.Is(err, ask.ErrQuestion):
+		return known(http.StatusBadRequest, "bad_question")
+	case errors.Is(err, ask.ErrChoice):
+		return known(http.StatusBadRequest, "not_offered")
+	case errors.Is(err, ask.ErrNotFound):
+		return known(http.StatusNotFound, "not_found")
+	case errors.Is(err, ask.ErrLimit):
+		return known(http.StatusTooManyRequests, "limit")
+	case errors.Is(err, ask.ErrUnavailable):
+		return known(http.StatusServiceUnavailable, "ai_unavailable")
+	}
+	slog.ErrorContext(r.Context(), "question failed", "error", err)
+	return known(http.StatusInternalServerError, "failed")
+}
