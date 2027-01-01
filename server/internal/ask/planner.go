@@ -17,6 +17,7 @@ import (
 	"unpack/internal/metrics"
 	"unpack/internal/plan"
 	"unpack/internal/store/questions"
+	"unpack/internal/trace"
 )
 
 // The cheapest current model, to be kept only if it passes the evals (SPEC §7). Prices are in
@@ -47,7 +48,9 @@ func NewPlanner(key string, options ...option.RequestOption) *Planner {
 		return &Planner{}
 	}
 	client := anthropic.NewClient(append([]option.RequestOption{
-		option.WithoutEnvironmentDefaults(), option.WithAPIKey(key), option.WithMaxRetries(0)}, options...)...)
+		option.WithoutEnvironmentDefaults(), option.WithAPIKey(key), option.WithMaxRetries(0),
+		// The "plan" span below says what a call cost. The SDK's own span would count it a second time.
+		option.WithoutOpenTelemetry()}, options...)...)
 	return &Planner{&client, tryTime}
 }
 
@@ -58,11 +61,17 @@ func (p *Planner) Plan(ctx context.Context, question string) (plan.Plan, []quest
 	}
 	var calls []questions.Call
 	for range tries {
+		ctx, span := trace.Start(ctx, trace.Generation, "plan", question)
 		got, call, err := p.try(ctx, question)
 		calls = append(calls, call)
+		span.Cost(call.Model, call.InputTokens, call.OutputTokens, call.CostNanoUSD)
+		span.Note("instructions", behavior)
+		span.Note("outcome", call.Outcome)
 		if err == nil {
+			span.End(got, trace.Normal, "")
 			return got, calls, nil
 		}
+		span.End(nil, trace.Warning, err.Error())
 		if ctx.Err() != nil { // the visitor left
 			return plan.Plan{}, calls, ctx.Err()
 		}
@@ -118,7 +127,7 @@ func (p *Planner) try(ctx context.Context, question string) (plan.Plan, question
 	return got, call, nil
 }
 
-var instructions = writeInstructions()
+var instructions, behavior = writeInstructions(), Behavior()
 
 // Behavior changes when anything that decides how the AI reads a question changes. An eval run
 // keeps it, to show which version it tested.

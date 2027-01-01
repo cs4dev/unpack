@@ -19,6 +19,7 @@ import (
 	"unpack/internal/ask"
 	"unpack/internal/config"
 	"unpack/internal/store/questions"
+	"unpack/internal/trace"
 )
 
 func main() {
@@ -66,7 +67,12 @@ func run() error {
 		return fmt.Errorf("open database: %w", err)
 	}
 	defer db.Close()
-	reader, err := pgxpool.New(ctx, cfg.ReaderURL)
+	readers, err := pgxpool.ParseConfig(cfg.ReaderURL)
+	if err != nil {
+		return fmt.Errorf("read the reading user's settings: %w", err)
+	}
+	readers.ConnConfig.Tracer = trace.Queries{} // not on db: its queries hold visitors
+	reader, err := pgxpool.NewWithConfig(ctx, readers)
 	if err != nil {
 		return fmt.Errorf("open database as the reading user: %w", err)
 	}
@@ -75,6 +81,15 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	sendLast, err := trace.Open(ctx, cfg.LangfuseURL, cfg.LangfuseKey, cfg.Version)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		_ = sendLast(ctx) // a failure is in the log already
+	}()
 	if cfg.AnthropicKey == "" {
 		slog.Warn("ANTHROPIC_API_KEY is not set: only the example questions can be answered")
 	}
@@ -93,7 +108,7 @@ func run() error {
 		return fmt.Errorf("serve: %w", err)
 	case <-ctx.Done():
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 7*time.Second)
 	defer cancel()
 	if err := srv.Shutdown(ctx); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return fmt.Errorf("shut down: %w", err)

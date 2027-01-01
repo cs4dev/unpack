@@ -17,6 +17,7 @@ import (
 	"unpack/internal/metrics"
 	"unpack/internal/plan"
 	"unpack/internal/store/questions"
+	"unpack/internal/trace"
 )
 
 // MaxLength is how many characters a question may have (SPEC §5).
@@ -139,11 +140,13 @@ func findSaved(match func(questions.Question) bool) (questions.Question, bool) {
 }
 
 // Ask answers a question. step hears about progress.
-func (s *Service) Ask(ctx context.Context, from Visitor, text string, step func(Step)) (*Result, error) {
+func (s *Service) Ask(ctx context.Context, from Visitor, text string, step func(Step)) (r *Result, err error) {
 	text = tidy(text)
 	if text == "" || utf8.RuneCountInString(text) > MaxLength {
 		return nil, ErrQuestion
 	}
+	ctx, span := trace.Start(ctx, trace.Chain, "question", text)
+	defer func() { endTrace(ctx, span, r, err) }()
 	if q, ok := findSaved(func(q questions.Question) bool { return strings.EqualFold(q.Question, text) }); ok {
 		return s.finish(ctx, q, step)
 	}
@@ -172,7 +175,9 @@ func (s *Service) Try(ctx context.Context, text string) (*Result, plan.Plan, []q
 }
 
 // Choose continues a question that was asked back.
-func (s *Service) Choose(ctx context.Context, id string, metric metrics.ID, step func(Step)) (*Result, error) {
+func (s *Service) Choose(ctx context.Context, id string, metric metrics.ID, step func(Step)) (r *Result, err error) {
+	ctx, span := trace.Start(ctx, trace.Chain, "choice", map[string]string{"question": id, "choice": string(metric)})
+	defer func() { endTrace(ctx, span, r, err) }()
 	q, isSaved, err := s.find(ctx, id)
 	if err != nil {
 		return nil, err
@@ -232,13 +237,29 @@ func (s *Service) finish(ctx context.Context, q questions.Question, step func(St
 			step = func(Step) {}
 		}
 		step(Step{stepUnderstood, answer.Understood(q.Plan)})
-		a, err := answer.Answerer{DB: s.DB, Step: func(done answer.Step) { step(Step{Step: done}) }}.Answer(ctx, q.Plan)
+		a, err := s.measure(ctx, q.Plan, step)
 		if err != nil {
 			return nil, fmt.Errorf("answer question: %w", err)
 		}
 		q.Answer = a
 	}
 	return result(q), nil
+}
+
+func (s *Service) measure(ctx context.Context, p plan.Plan, step func(Step)) (*answer.Answer, error) {
+	ctx, span := trace.Start(ctx, trace.Work, "answer", p)
+	a, err := answer.Answerer{DB: s.DB, Step: func(done answer.Step) { step(Step{Step: done}) }}.Answer(ctx, p)
+	if err != nil {
+		span.End(nil, trace.Error, err.Error())
+		return nil, err
+	}
+	out := map[string]any{"status": a.Status, "headline": plain(a.Headline), "checks_passed": a.Passed, "cause": a.Cause, "named": a.Named}
+	if a.Status == answer.Held {
+		span.End(out, trace.Warning, "held back: "+plain(a.Headline))
+		return a, nil
+	}
+	span.End(out, trace.Normal, "")
+	return a, nil
 }
 
 func (s *Service) keep(ctx context.Context, q questions.Question, step func(Step)) (*Result, error) {

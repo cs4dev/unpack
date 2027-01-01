@@ -19,8 +19,11 @@ type Config struct {
 	LimitsSecret string
 	// SitePassword is the hash of the password that opens the site, or "off". Nobody is let in by a missing setting.
 	SitePassword string
-	WebDir       string
-	Version      string
+	// LangfuseURL may be empty. Nothing is traced then.
+	LangfuseURL string
+	LangfuseKey string
+	WebDir      string
+	Version     string
 }
 
 // AnthropicKey is the key for the AI service. It may be empty.
@@ -77,6 +80,9 @@ func Load() (Config, error) {
 		SitePassword: need(&errs, "SITE_PASSWORD_HASH"),
 		WebDir:       need(&errs, "WEB_DIR"),
 		Version:      or("VERSION", "dev"),
+	}
+	if c.LangfuseURL = os.Getenv("LANGFUSE_URL"); c.LangfuseURL != "" {
+		c.LangfuseKey = need(&errs, "LANGFUSE_SECRET_KEY")
 	}
 	return c, errors.Join(errs...)
 }
