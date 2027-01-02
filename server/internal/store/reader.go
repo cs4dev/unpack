@@ -39,6 +39,8 @@ func SetReader(ctx context.Context, db *pgxpool.Pool, readerURL string) error {
 		// For questions about months of orders: sort in memory, on all four of the server's processors.
 		"ALTER ROLE unpack_reader SET work_mem = '64MB'",
 		"ALTER ROLE unpack_reader SET max_parallel_workers_per_gather = 4",
+		// A plan made for a week is slow for half a year, so each query is planned for its own dates.
+		"ALTER ROLE unpack_reader SET plan_cache_mode = force_custom_plan",
 		"ALTER ROLE unpack_reader SET search_path = " + Schema,
 		"REVOKE TEMPORARY ON DATABASE unpack FROM PUBLIC",
 		alter,

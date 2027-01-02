@@ -90,6 +90,7 @@ func build(d Definition, f Filter, periods []Period, split Split, value func(any
 		kind, from, to = "date", "day >= from_time", "day < to_time"
 	}
 	var list []string
+	var first, last string // the earliest start and the latest end, as the query has them
 	for _, p := range periods {
 		end, err := time.Parse(time.DateOnly, p.To)
 		if err != nil {
@@ -99,9 +100,18 @@ func build(d Definition, f Filter, periods []Period, split Split, value func(any
 		if kind == "timestamptz" {
 			midnight = " 00:00+08"
 		}
+		if start, stop := p.From+midnight, until+midnight; first == "" {
+			first, last = start, stop
+		} else {
+			first, last = min(first, start), max(last, stop)
+		}
 		list = append(list, fmt.Sprintf("(%s, %s::%s, %s::%s)", value(p.Name), value(p.From+midnight), kind, value(until+midnight), kind))
 	}
 	var where []string
+	// Postgres cannot tell from a join how few rows the periods cover, and would read every order.
+	if kind == "timestamptz" && len(periods) > 0 {
+		where = append(where, "placed_at >= "+value(first)+"::timestamptz", "placed_at < "+value(last)+"::timestamptz")
+	}
 	if f.Service != "" {
 		where = append(where, "service = "+value(string(f.Service)))
 	}

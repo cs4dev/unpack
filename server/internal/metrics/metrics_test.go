@@ -47,3 +47,19 @@ func TestValuesAreParameters(t *testing.T) {
 		t.Errorf("a printed value is not quoted:\n%s", printed)
 	}
 }
+
+// Without its overall dates, a query about all districts reads every order there is.
+func TestOrdersAreLimitedByDate(t *testing.T) {
+	// The later period comes first, as it may in a question.
+	periods := []Period{{"after", "2026-11-23", "2026-11-29"}, {"before", "2026-09-28", "2026-10-04"}}
+	d, _ := Get(DeliveryTime)
+	sql, err := build(d, Filter{}, periods, Total, literal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"placed_at >= '2026-09-28 00:00+08'::timestamptz", "placed_at < '2026-11-30 00:00+08'::timestamptz"} {
+		if !strings.Contains(sql, want) {
+			t.Errorf("the query lacks %s:\n%s", want, sql)
+		}
+	}
+}
