@@ -198,3 +198,20 @@ export type MapDay = { day: string; districts: { name: string; data_until?: stri
 export type Store = { name: string; lat: number; lon: number; orders?: number; before?: number }
 export type MapStores = { complete: boolean; stores: Store[]; unassigned: number }
 export type Place = { kind: 'district' | 'food' | 'groceries'; name: string; district: string }
+
+// How the site was used: totals only. The latest week comes first. Costs are in billionths of a US dollar.
+export type Tally = { label: string; count: number }
+export type UsageDay = { day: string; typed: number; picked: number }
+export type UsageWeek = { from: string; to: string; visits: number; back: number; questions: number; votes: number; right: number; cost_nanousd: number }
+export type Usage = {
+  since: string
+  from: string
+  to: string
+  total: UsageWeek
+  days: UsageDay[]
+  weeks: UsageWeek[]
+  outcomes: Tally[]
+  about: Tally[]
+  refused: Tally[]
+  why: Tally[]
+}

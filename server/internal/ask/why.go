@@ -86,7 +86,10 @@ func (s *Service) reason(ctx context.Context, id string, step func(why.Step)) (*
 // Why looks for the reason behind an answer, once for everyone. step hears about progress.
 func (s *Service) Why(ctx context.Context, from Visitor, id string, step func(why.Step)) (r *why.Reason, err error) {
 	ctx, span := trace.Start(ctx, trace.Chain, "find out why", map[string]string{"answer": id})
-	defer func() { s.endWhy(ctx, span, id, r, err) }()
+	defer func() {
+		s.endWhy(ctx, span, id, r, err)
+		s.countWhy(ctx, from, r, err)
+	}()
 	r, about, err := s.reason(ctx, id, step)
 	if about == nil || !errors.Is(err, ErrNotFound) {
 		return r, err

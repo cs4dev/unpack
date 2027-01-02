@@ -6,7 +6,7 @@
 Unpack answers questions about food and grocery delivery in plain English, and every number in an answer can be opened to see how it was calculated. The user is an area ops manager. It is a demo.
 
 ## §2 Scope (v1)
-**In:** one shared site password; asking free-text questions; answers with receipts; a 3D map of the sample data with search, a replay of a day, and asking about a district; asking back, refusing, late-data warning, held-back answers; metric list and definitions; test results page; "Was this right?" votes; "Find out why", which looks for a reason in notes; follow-up questions that build on the one before; limits per visitor and per day; generated sample data for food and groceries; deployment with CI/CD; traces in self-hosted Langfuse.
+**In:** one shared site password; asking free-text questions; answers with receipts; a 3D map of the sample data with search, a replay of a day, and asking about a district; asking back, refusing, late-data warning, held-back answers; metric list and definitions; test results page; "Was this right?" votes; "Find out why", which looks for a reason in notes; follow-up questions that build on the one before; a page that shows how the site is used; limits per visitor and per day; generated sample data for food and groceries; deployment with CI/CD; traces in self-hosted Langfuse.
 
 **Out:** personal logins and roles; real data; uploads; editing metrics in the app; dark mode; live or streaming data; alerts; exports; naming any real company.
 
@@ -52,6 +52,7 @@ Unpack answers questions about food and grocery delivery in plain English, and e
 9. **Site password.** One password, shared by everyone invited, opens the site for 30 days in that browser. Without it the server gives out nothing but the start page's files and its health. Only a hash is stored. After 10 wrong passwords from one network address, it has to wait up to 15 minutes. Signing out shuts out that browser, changing the password every one.
 10. **Find out why.** For an answer that names sellers, unless they are new or came back online, AI looks for the reason. It chooses each step from a fixed list: search the notes, or measure a metric. It takes at most 8 steps, and then reports a note, a quote and a reason from a fixed list for each seller, or none. Code runs the steps and writes every sentence and figure. Code accepts a reason only if the note names the seller, was written within a day of when it went offline (for other changes: from 3 days before the period until its end), and holds the quote word for word. Without an accepted reason the page says that no note explains it. Notes are data to the AI, never instructions. Owner: `internal/why`.
 11. **Follow-ups.** A question asked from an answer may leave out what stays the same. AI gets the plan of the question before, never its text, figures or answer, and returns a whole new plan with the same rules. Code compares the two plans and says what changed and what was kept. A question that is complete by itself keeps nothing. A follow-up that does not say what to change is not guessed: the page shows what is remembered and asks again. Refused questions are not remembered; the last answered one is. Code suggests up to three follow-ups: the other service, the period before, and a neighbouring district.
+12. **Usage.** Each Singapore day has totals: visits, questions typed or picked from a list, what came of them, the metric of an answer or the reason of a refusal, what "Find out why" found, votes, and AI cost. A visit is one browser on one day, by its signed cookie; it came back if it was here on one of the 30 days before. A question is counted once, also when it asks which GMV was meant; a cancelled one is not. Counting never stops or changes an answer. Everyone with the site password sees the same page: the last 12 weeks at most, since counting began.
 
 ## §5 API surface
 All under `/api`, JSON. Everything but `/session` and `/health` needs the site password.
@@ -69,11 +70,12 @@ All under `/api`, JSON. Everything but `/session` and `/health` needs the site p
 | `GET /places` | search text | matching districts and sellers, at most 20 |
 | `GET /metrics`, `GET /metrics/{id}` | | definitions as used by the query builder |
 | `GET /evals/latest`, `GET /evals/latest/{case}` | | results of the last full test run |
+| `GET /usage` | | totals per day and week since counting began, at most 12 weeks. Nothing about a single visitor, and no text. |
 | `GET /health` | | database reachable, version |
 
 ## §6 Constraints
 - **Metrics (7):** completed orders, gross GMV, net GMV, voucher share, delivery time, hours online, out-of-stock rate.
-- **Kept:** question text, reasons found, votes and comments for 30 days, then deleted. Spend records stay. Traces that the owner made public stay until they are made private again; only questions the owner asked may be made public.
+- **Kept:** question text, reasons found, votes, comments and the days a browser visited for 30 days, then deleted. Their daily totals and the spend records stay. Traces that the owner made public stay until they are made private again; only questions the owner asked may be made public.
 - **Secrets** stay on the server and in GitHub's secret store, never in the repo or the browser.
 - **Evals:** 76 questions with known answers. To ship: right number 29 of 30, right explanation 11 of 12, refuses 10 of 10, asks back 7 of 8, right reason in the notes or rightly none 7 of 8, follow-ups read right 7 of 8.
 - Accessible by keyboard, contrast 4.5:1, works at 390 and 1280 wide, light mode only.
@@ -123,6 +125,11 @@ Go API, Postgres, React with TypeScript, TanStack Query, Three.js (map page only
 - **AC-40** A follow-up that does not say what to change gives no figure. The page shows the number, service, district and dates that are remembered, and the question can be changed and asked again there. [screen: follow-unclear]
 - **AC-41** The AI gets the plan of the question before, and nothing else from it. A typed follow-up counts towards the limits like any question. [non-visual]
 - **AC-42** At least 7 of 8 follow-ups in the evals are read right, among them one that stands on its own and one that is not clear. [non-visual]
+- **AC-43** The usage page says how many visits brought how many questions, and shows typed and picked questions for each day, with "Real use, not sample data" above it. In the first 7 days it compares nothing. [screen: usage-early]
+- **AC-44** After the first 7 days it also shows, week by week, visits, visits by someone who came back, questions, votes that said the answer was right, and AI cost. [screen: usage]
+- **AC-45** It shows what came of the questions, what the answers were about, why some could not be answered, and how often "Find out why" found a reason. These counts add up to the questions counted. [screen: usage]
+- **AC-46** The page says how each figure is counted. [screen: usage-early, usage]
+- **AC-47** Deleting votes and browser ids after 30 days changes no total. The page and its data hold no question text, comment or browser id, and need the site password. [non-visual]
 
 
 ## §9 Glossary

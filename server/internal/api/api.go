@@ -44,13 +44,23 @@ func New(db Pinger, data metrics.Querier, asker Asker, door *Door, secret, webDi
 			Code string `json:"code"`
 		}{d, d.Code()})
 	})
-	addQuestions(mux, asker, visitors{[]byte(secret)})
+	who := visitors{[]byte(secret)}
+	addQuestions(mux, asker, who)
+	mux.HandleFunc("GET /api/usage", func(w http.ResponseWriter, r *http.Request) {
+		usage, err := asker.Usage(r.Context())
+		if err != nil {
+			status, body := failure(r, err)
+			reply(w, status, body)
+			return
+		}
+		reply(w, http.StatusOK, usage)
+	})
 	addEvals(mux)
 	addMap(mux, data)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		reply(w, http.StatusNotFound, map[string]string{"error": "not found"})
 	})
-	door.addSession(site)
+	door.addSession(site, func(w http.ResponseWriter, r *http.Request) { asker.Visit(r.Context(), who.enter(w, r)) })
 	site.Handle("/api/", door.guard(mux))
 	site.Handle("/", web(webDir))
 	return site

@@ -1,11 +1,20 @@
 package api
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 )
+
+// countingAsker keeps the visitors it was told about.
+type countingAsker struct {
+	fakeAsker
+	ids []string
+}
+
+func (c *countingAsker) Visit(_ context.Context, id string) { c.ids = append(c.ids, id) }
 
 func TestDoor(t *testing.T) {
 	const password = "open the parcel"
@@ -13,12 +22,13 @@ func TestDoor(t *testing.T) {
 	if err != nil || strings.Contains(setting, password) {
 		t.Fatalf("hashed to %q, %v", setting, err)
 	}
+	visits := &countingAsker{}
 	site := func(setting string) http.Handler {
 		door, err := NewDoor(setting, "secret key")
 		if err != nil {
 			t.Fatal(err)
 		}
-		return New(fakeDB{}, nil, fakeAsker{}, door, "secret key", t.TempDir(), "test")
+		return New(fakeDB{}, nil, visits, door, "secret key", t.TempDir(), "test")
 	}
 	send := func(h http.Handler, method, path, body, from string, cookies ...*http.Cookie) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, path, strings.NewReader(body))
@@ -36,7 +46,7 @@ func TestDoor(t *testing.T) {
 
 	t.Run("closed without the password", func(t *testing.T) {
 		for _, c := range [][2]string{
-			{"GET", "/api/metrics"}, {"GET", "/api/metrics/net_gmv"}, {"GET", "/api/evals/latest"}, {"GET", "/api/map?service=food"},
+			{"GET", "/api/metrics"}, {"GET", "/api/metrics/net_gmv"}, {"GET", "/api/evals/latest"}, {"GET", "/api/usage"}, {"GET", "/api/map?service=food"},
 			{"GET", "/api/map/stores"}, {"GET", "/api/places?q=a"}, {"GET", "/api/answers/a"}, {"POST", "/api/questions"},
 			{"POST", "/api/questions/a/choice"}, {"GET", "/api/nope"}, {"PUT", "/api/session"}, {"POST", "/api/health"},
 		} {
@@ -56,7 +66,7 @@ func TestDoor(t *testing.T) {
 		if w := send(h, "GET", "/api/health", "", me); w.Code != 200 {
 			t.Errorf("health: got %d", w.Code)
 		}
-		if w := send(h, "GET", "/api/session", "", me); w.Body.String() != "{\"open\":false,\"password\":true}\n" {
+		if w := send(h, "GET", "/api/session", "", me); w.Body.String() != "{\"open\":false,\"password\":true}\n" || len(visits.ids) != 0 {
 			t.Errorf("session: got %q", w.Body)
 		}
 	})
@@ -64,10 +74,14 @@ func TestDoor(t *testing.T) {
 	var access *http.Cookie
 	t.Run("open with it", func(t *testing.T) {
 		w := send(h, "POST", "/api/session", `{"password":" `+password+` "}`, me) // phones add spaces
-		if w.Code != 200 || len(w.Result().Cookies()) != 1 {
+		if w.Code != 200 || len(w.Result().Cookies()) != 2 {
 			t.Fatalf("got %d %q", w.Code, w.Body)
 		}
 		access = w.Result().Cookies()[0]
+		visitor := w.Result().Cookies()[1]
+		if visitor.Name != visitorCookie || len(visits.ids) != 1 {
+			t.Fatalf("signing in set %v and counted %v", visitor, visits.ids)
+		}
 		if !access.HttpOnly || access.SameSite != http.SameSiteLaxMode || strings.Contains(access.Value, setting) {
 			t.Errorf("cookie %v", access)
 		}
@@ -76,6 +90,10 @@ func TestDoor(t *testing.T) {
 		}
 		if w := send(h, "GET", "/api/session", "", me, access); w.Body.String() != "{\"open\":true,\"password\":true}\n" {
 			t.Errorf("session: got %q", w.Body)
+		}
+		w = send(h, "GET", "/api/session", "", me, access, visitor)
+		if set := w.Result().Cookies(); len(visits.ids) != 3 || visits.ids[2] != visits.ids[0] || len(set) != 1 || set[0].Value != visitor.Value {
+			t.Errorf("coming back counted %v and set %v", visits.ids, set)
 		}
 	})
 	t.Run("signing out", func(t *testing.T) {

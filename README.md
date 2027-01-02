@@ -44,6 +44,7 @@ One of the notes gives orders to the AI. It is part of the tests.
 - **Asks back** when "GMV" could mean gross or net.
 - **Refuses** what the data cannot answer, and warns when a district's data is late instead of showing a false drop.
 - **Shows a map** of 28 districts in 3D, with a replay of one day. Zoom in for streets and about 9,000 made-up stores.
+- **Shows its own use:** who came back, what people asked, what it could not answer, votes and AI cost. Only daily totals are kept.
 - **Limits cost:** 10 questions a day for each visitor and US$2 a day for everyone. A question costs about US$0.0003, and a search for the reason about US$0.002.
 
 ![Order changes by district on a 3D map of Singapore](docs/map.png)
@@ -105,7 +106,7 @@ bash scripts/evals.sh   # asks the real AI, about US$0.03; needs the key and the
 
 ## Good to know
 
-This is a demo with invented data. Questions you type are read by an AI service and saved to improve the demo, so leave out personal details.
+This is a demo with invented data. Questions you type are read by an AI service and saved to improve the demo, so leave out personal details. A random id in a cookie counts visits. Question text, comments and these ids are deleted after 30 days.
 
 District outlines are from [data.gov.sg](https://data.gov.sg). Map: OneMap © contributors | Singapore Land Authority.
 

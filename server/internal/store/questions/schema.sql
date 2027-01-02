@@ -59,3 +59,22 @@ CREATE TABLE IF NOT EXISTS reasons (
   found_at  timestamptz NOT NULL DEFAULT now(),
   reason    jsonb NOT NULL
 );
+
+-- Totals for each Singapore day, kept without end. They name no visitor and hold no text. Visits and
+-- votes are added when their rows below and above are deleted after 30 days.
+CREATE TABLE IF NOT EXISTS usage (
+  day     date NOT NULL,
+  what    text NOT NULL CHECK (what IN ('typed', 'picked', 'why', 'visit', 'vote')),
+  outcome text NOT NULL,
+  about   text NOT NULL DEFAULT '', -- the metric of an answer, or the reason of a refusal
+  amount  bigint NOT NULL CHECK (amount >= 0),
+  PRIMARY KEY (day, what, outcome, about)
+);
+
+-- One browser on one day, by the random id in its cookie. Needed for 30 days, to see who comes back.
+CREATE TABLE IF NOT EXISTS visits (
+  day     date NOT NULL,
+  visitor text NOT NULL,
+  back    boolean NOT NULL, -- whether it was here on an earlier day
+  PRIMARY KEY (day, visitor)
+);

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
@@ -24,15 +25,30 @@ type visitors struct{ secret []byte }
 // identify reads the visitor's cookie, or sets a new one when it is missing or not ours.
 func (v visitors) identify(w http.ResponseWriter, r *http.Request) ask.Visitor {
 	who := ask.Visitor{Address: v.hash("address", time.Now().In(singapore).Format(time.DateOnly), network(r))}
+	if who.ID = v.known(r); who.ID == "" {
+		who.ID = v.remember(w, r, rand.Text())
+	}
+	return who
+}
+
+// enter does the same when a visitor opens the site, and starts the cookie's 30 days again.
+func (v visitors) enter(w http.ResponseWriter, r *http.Request) (id string) {
+	return v.remember(w, r, cmp.Or(v.known(r), rand.Text()))
+}
+
+// known is the id in the visitor's cookie, or empty when that is missing or not ours.
+func (v visitors) known(r *http.Request) string {
 	if c, err := r.Cookie(visitorCookie); err == nil {
 		if id, signature, _ := strings.Cut(c.Value, "."); hmac.Equal([]byte(signature), []byte(v.hash("visitor", id))) {
-			who.ID = id
-			return who
+			return id
 		}
 	}
-	who.ID = rand.Text()
-	http.SetCookie(w, lasting(r, visitorCookie, who.ID+"."+v.hash("visitor", who.ID)))
-	return who
+	return ""
+}
+
+func (v visitors) remember(w http.ResponseWriter, r *http.Request, id string) string {
+	http.SetCookie(w, lasting(r, visitorCookie, id+"."+v.hash("visitor", id)))
+	return id
 }
 
 // lasting is a cookie for 30 days that scripts cannot read.

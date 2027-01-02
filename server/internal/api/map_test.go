@@ -12,12 +12,22 @@ import (
 	"unpack/internal/ask"
 	"unpack/internal/metrics"
 	"unpack/internal/plan"
+	"unpack/internal/store/questions"
 	"unpack/internal/store/storetest"
 )
 
 func TestMap(t *testing.T) {
 	ctx := context.Background()
-	_, reader, _ := storetest.Load(t, "api_test")
+	owner, reader, _ := storetest.Load(t, "api_test")
+	store, err := questions.Open(ctx, owner, "api_test_app")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if _, err := owner.Exec(ctx, "DROP SCHEMA api_test_app CASCADE"); err != nil {
+			t.Error(err)
+		}
+	})
 	site := New(fakeDB{}, reader, fakeAsker{}, everyone(t), "secret key", t.TempDir(), "test")
 	get := func(path string, into any) int {
 		t.Helper()
@@ -30,8 +40,8 @@ func TestMap(t *testing.T) {
 		}
 		return w.Code
 	}
-	// Without a store or an AI, only a question with a saved plan gets an answer.
-	asker := &ask.Service{DB: reader, Planner: ask.NewPlanner("")}
+	// Without an AI, only a question with a saved plan gets an answer.
+	asker := &ask.Service{DB: reader, Store: store, Planner: ask.NewPlanner("")}
 
 	for _, service := range []metrics.Service{metrics.Food, metrics.Groceries} {
 		var week struct {

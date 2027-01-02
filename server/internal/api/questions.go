@@ -22,6 +22,8 @@ type Asker interface {
 	Why(ctx context.Context, from ask.Visitor, id string, step func(why.Step)) (*why.Reason, error)
 	Reason(ctx context.Context, id string) (*why.Reason, error)
 	Vote(ctx context.Context, from ask.Visitor, id string, yes bool, comment string) error
+	Visit(ctx context.Context, visitor string)
+	Usage(ctx context.Context) (*ask.Usage, error)
 }
 
 const (

@@ -89,9 +89,13 @@ func (d *Door) guard(next http.Handler) http.Handler {
 	})
 }
 
-func (d *Door) addSession(mux *http.ServeMux) {
+// addSession calls enter for each visitor who opens the site and may come in.
+func (d *Door) addSession(mux *http.ServeMux, enter http.HandlerFunc) {
 	mux.HandleFunc("GET /api/session", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
+		if d.open(r) {
+			enter(w, r)
+		}
 		reply(w, http.StatusOK, map[string]bool{"open": d.open(r), "password": d.hash != nil})
 	})
 	mux.HandleFunc("DELETE /api/session", func(w http.ResponseWriter, r *http.Request) {
@@ -124,6 +128,7 @@ func (d *Door) addSession(mux *http.ServeMux) {
 		}
 		d.forget(from)
 		http.SetCookie(w, lasting(r, accessCookie, d.access))
+		enter(w, r)
 		reply(w, http.StatusOK, map[string]bool{"open": true})
 	})
 }

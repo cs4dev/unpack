@@ -7,6 +7,7 @@ import { Door } from './Door'
 import { Limit, Unavailable, Working } from './Ask'
 import { type Answer, ask, type Line, type Piece, type Reason, type Result, type Step } from './api'
 import { gap } from './Chart'
+import { cost, period } from './Usage'
 import { groupPins, placeLabels } from './labels'
 import { quoted, WhyStopped, WhyWorking } from './Why'
 
@@ -386,4 +387,33 @@ test('near pins are grouped, except important ones and at the closest zoom', () 
   const pins = [[0, 0, true], [5, 0, false], [10, 0, false], [100, 0, false], [44, 0, false]].map(([x, y, alone]) => ({ x, y, alone }) as { x: number; y: number; alone: boolean })
   expect(groupPins(pins, 40)).toEqual([[0], [1, 2, 4], [3]])
   expect(groupPins(pins, 0)).toEqual([[0], [1], [2], [3], [4]])
+})
+
+test('the usage page compares weeks only once there is more than one', () => {
+  const day = (i: number) => new Date(Date.UTC(2027, 0, 2 + i)).toISOString().slice(0, 10)
+  const at = (n: number, votes = 0) => {
+    const week = { from: day(0), to: day(n - 1), visits: 6, back: 1, questions: 19, votes, right: votes, cost_nanousd: 2_000_000 }
+    const usage = {
+      since: day(0), from: day(0), to: day(n - 1), total: week, weeks: [week],
+      days: Array.from({ length: n }, (_, i) => ({ day: day(i), typed: i, picked: 1 })),
+      outcomes: [{ label: 'Answered', count: 16 }, { label: 'Could not be answered', count: 3 }],
+      about: [{ label: 'Completed orders', count: 16 }], refused: [{ label: 'Not about delivery orders', count: 3 }], why: [],
+    }
+    return render('/usage', [[['usage'], usage]]).replaceAll('<!-- -->', '')
+  }
+  const early = at(3)
+  expect(early).toContain('Real use, not sample data')
+  expect(early).toContain('Counting started on Sat 2 Jan 2027. So far, <b>6 visits</b> brought <b>19 questions</b>.')
+  expect(early).toContain('No votes yet.')
+  expect(early).toContain('Why 3 could not be answered')
+  expect(early).toContain('>8 Jan</text>') // room for the whole week
+  expect(early).not.toContain('Week by week')
+  const later = at(30, 4)
+  expect(later).toContain('From 2 to 31 Jan, <b>6 visits</b>')
+  expect(later).toContain('<b>1</b> of the visits was by someone who came back. Of 4 votes, <b>4</b> said')
+  expect(later).toContain('Week by week')
+  expect(later).toContain('4 of 4')
+  expect(later).not.toContain('Finding out why</h2>')
+  expect(period('2027-01-28', '2027-02-03')).toBe('28 Jan to 3 Feb')
+  expect([cost(0), cost(300_000), cost(24_000_000)]).toEqual(['0.000', 'under 0.001', '0.024'])
 })

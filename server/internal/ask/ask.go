@@ -68,6 +68,8 @@ type Result struct {
 	Changed string        `json:"changed,omitempty"`
 	Kept    string        `json:"kept,omitempty"`
 	Memory  []answer.Part `json:"memory,omitempty"`
+
+	refusal plan.Reason
 }
 
 // Choice is one meaning of an unclear word.
@@ -161,7 +163,11 @@ func (s *Service) Ask(ctx context.Context, from Visitor, text, after string, ste
 		return nil, ErrQuestion
 	}
 	ctx, span := trace.Start(ctx, trace.Chain, "question", text)
-	defer func() { s.endTrace(ctx, span, r, err) }()
+	how := questions.Typed
+	defer func() {
+		s.endTrace(ctx, span, r, err)
+		s.count(ctx, from, how, r, err)
+	}()
 	var before *plan.Plan
 	if after != "" {
 		span.Note("after", after)
@@ -177,12 +183,14 @@ func (s *Service) Ask(ctx context.Context, from Visitor, text, after string, ste
 			after, before = last.ID, &last.Plan
 			for _, f := range offered(last) {
 				if strings.EqualFold(f.Question, text) {
+					how = questions.Picked
 					return s.finish(ctx, questions.Question{ID: last.ID + chosenMark + f.mark, Question: f.Question, Plan: f.plan, After: last.ID}, step)
 				}
 			}
 		}
 	}
 	if q, ok := findSaved(func(q questions.Question) bool { return strings.EqualFold(q.Question, text) }); ok {
+		how = questions.Picked
 		return s.finish(ctx, q, step)
 	}
 	settle, err := s.reserve(ctx, from, tries, maxTryNanoUSD)
@@ -335,7 +343,7 @@ func (s *Service) result(ctx context.Context, q questions.Question) (*Result, er
 			r.Choices = append(r.Choices, Choice{id, d.Name, d.Counts + ". " + d.Owner + " reports this one."})
 		}
 	case plan.Refuse:
-		r.Kind, r.Reason = Refused, refusals[q.Plan.Reason]
+		r.Kind, r.Reason, r.refusal = Refused, refusals[q.Plan.Reason], q.Plan.Reason
 		for _, q := range saved[:2] {
 			r.Suggestions = append(r.Suggestions, Suggestion{q.ID, q.Question})
 		}

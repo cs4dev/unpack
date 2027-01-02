@@ -8,6 +8,7 @@ const pages = [
   { to: '/map', label: 'Map' },
   { to: '/metrics', label: 'Metrics' },
   { to: '/tests', label: 'How it’s tested' },
+  { to: '/usage', label: 'Usage' },
 ]
 
 const bar = 'mx-auto flex w-[90%] max-w-[1100px] flex-wrap items-center gap-x-1 gap-y-2.5 sm:gap-2.5'

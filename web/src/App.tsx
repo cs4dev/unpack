@@ -6,6 +6,7 @@ import { MapPage } from './Map'
 import { MetricPage, Metrics } from './Metrics'
 import { NotFound } from './NotFound'
 import { TestCasePage, Tests } from './Tests'
+import { UsagePage } from './Usage'
 import { NotePage, WhyPage, WhyReceiptPage } from './Why'
 
 export function App() {
@@ -31,6 +32,7 @@ export function App() {
       <Route path="/metrics/:id" element={<MetricPage />} />
       <Route path="/tests" element={<Tests />} />
       <Route path="/tests/:id" element={<TestCasePage />} />
+      <Route path="/usage" element={<UsagePage />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   )

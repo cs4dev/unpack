@@ -71,6 +71,12 @@ func (fakeAsker) Vote(_ context.Context, from ask.Visitor, id string, _ bool, co
 	return nil
 }
 
+func (fakeAsker) Visit(context.Context, string) {}
+
+func (fakeAsker) Usage(context.Context) (*ask.Usage, error) {
+	return &ask.Usage{Since: "2027-01-02"}, nil
+}
+
 func TestQuestions(t *testing.T) {
 	const asJSON = "application/json"
 	for _, c := range []struct {
@@ -100,6 +106,7 @@ func TestQuestions(t *testing.T) {
 		{"a search from another site's form", "POST", "/api/answers/known/why", "text/plain", `{}`, 415, `{"error"`},
 		{"a reason", "GET", "/api/answers/known/why", "", "", 200, `{"question":"why?"`},
 		{"no reason yet", "GET", "/api/answers/nope/why", "", "", 404, `{"error":"not_found"}`},
+		{"usage", "GET", "/api/usage", "", "", 200, `{"since":"2027-01-02"`},
 		{"no such answer", "GET", "/api/answers/nope", "", "", 404, `{"error":"not_found"}`},
 	} {
 		r := httptest.NewRequest(c.method, c.path, strings.NewReader(c.body))
