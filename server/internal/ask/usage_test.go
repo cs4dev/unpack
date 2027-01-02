@@ -75,10 +75,10 @@ func TestUsage(t *testing.T) {
 		t.Error("the AI cost nothing")
 	}
 	u.Total.CostNanoUSD = 0
-	check("total", u.Total, UsageWeek{From: u.From, To: u.To, Visits: 3, Questions: 10, Votes: 2, Right: 1})
-	check("today", u.Days, []UsageDay{{u.To, 3, 7}})
-	check("outcomes", u.Outcomes, []Tally{{"Answered", 4}, {"Could not be answered", 2}, {"Held back, or data was late", 2}, {"Asked which GMV was meant", 1}, {"Stopped: daily limit, or a failure", 1}})
-	check("about", u.About, []Tally{{"Completed orders", 4}})
+	check("total", u.Total, UsageWeek{From: u.From, To: u.To, Visits: 3, Questions: 11, Votes: 2, Right: 1})
+	check("today", u.Days, []UsageDay{{u.To, 3, 8}})
+	check("outcomes", u.Outcomes, []Tally{{"Answered", 5}, {"Could not be answered", 2}, {"Held back, or data was late", 2}, {"Asked which GMV was meant", 1}, {"Stopped: daily limit, or a failure", 1}})
+	check("about", u.About, []Tally{{"Completed orders", 5}})
 	check("refused", u.Refused, []Tally{{"About a forecast, or dates outside the data", 1}, {"About something the data does not hold", 1}})
 	check("why", u.Why, []Tally{{"A note gave the reason", 1}})
 	if raw, _ := json.Marshal(u); strings.Contains(string(raw), "anna") || strings.Contains(string(raw), "secret words") {

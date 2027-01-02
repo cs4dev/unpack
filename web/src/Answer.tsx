@@ -192,6 +192,14 @@ function Refusal({ result }: { result: Result }) {
 function AnswerBody({ result, answer, onWhy }: { result: Result; answer: Answer; onWhy: () => void }) {
   const headline = <Title>{plain(answer.headline)}</Title>
   const [first, ...rest] = answer.lead
+  const dates = answer.left_out?.counted ?? result.understood
+  const leftOut = answer.left_out && (
+    <div className={warn}>
+      <p>
+        <b>{plain(answer.left_out.title)}</b> {plain(answer.left_out.text)}
+      </p>
+    </div>
+  )
   if (answer.status !== 'ready')
     return (
       <>
@@ -206,6 +214,7 @@ function AnswerBody({ result, answer, onWhy }: { result: Result; answer: Answer;
             <Sentence line={l} />
           </p>
         ))}
+        {leftOut}
         {answer.status === 'late' && <Receipts answer={answer} />}
       </>
     )
@@ -217,13 +226,29 @@ function AnswerBody({ result, answer, onWhy }: { result: Result; answer: Answer;
       </Link>
     </p>
   )
+  const lead = (
+    <p className="max-w-[80ch] text-[17px] leading-relaxed lg:text-xl lg:leading-relaxed">
+      {answer.lead.map((l) => (
+        <span key={plain(l)}>
+          <Sentence line={l} id={result.id} />{' '}
+        </span>
+      ))}
+    </p>
+  )
   if (answer.plan.kind === 'lookup')
     return (
       <>
         {headline}
         {chosen}
-        {answer.made_of && <Parts table={answer.made_of} dates={result.understood} />}
-        {answer.services && <Parts table={answer.services} dates={result.understood} />}
+        {leftOut && lead}
+        {leftOut}
+        {answer.made_of && <Parts table={answer.made_of} dates={dates} />}
+        {answer.services && <Parts table={answer.services} dates={dates} />}
+        {answer.days && (
+          <div className="max-w-[640px]">
+            <Chart answer={answer} dates={dates} />
+          </div>
+        )}
         <Receipts answer={answer} />
       </>
     )
@@ -241,13 +266,8 @@ function AnswerBody({ result, answer, onWhy }: { result: Result; answer: Answer;
     <>
       {headline}
       {chosen}
-      <p className="max-w-[80ch] text-[17px] leading-relaxed lg:text-xl lg:leading-relaxed">
-        {answer.lead.map((l) => (
-          <span key={plain(l)}>
-            <Sentence line={l} id={result.id} />{' '}
-          </span>
-        ))}
-      </p>
+      {lead}
+      {leftOut}
       {answer.caveat && (
         <div className={`${warn} flex flex-col justify-between gap-x-7 gap-y-3.5 lg:flex-row lg:items-center`}>
           <p className="max-w-[72ch]">
@@ -263,26 +283,26 @@ function AnswerBody({ result, answer, onWhy }: { result: Result; answer: Answer;
       <div className="grid gap-x-10 lg:grid-cols-2">
         {answer.days && (
           <section className="min-w-0">
-            <Chart answer={answer} dates={result.understood} />
+            <Chart answer={answer} dates={dates} />
           </section>
         )}
         {answer.sellers && (
           <section className="min-w-0">
             <Subtitle>What the {what} is made of</Subtitle>
-            <Parts table={answer.sellers} first={answer.plan.service ? sellerNames[answer.plan.service] : 'Seller'} dates={lastWeek(answer) ? undefined : result.understood} />
+            <Parts table={answer.sellers} first={answer.plan.service ? sellerNames[answer.plan.service] : 'Seller'} dates={lastWeek(answer) ? undefined : dates} />
           </section>
         )}
       </div>
       {answer.made_of && (
         <>
           <Subtitle>How net GMV is built up</Subtitle>
-          <Parts table={answer.made_of} dates={result.understood} />
+          <Parts table={answer.made_of} dates={dates} />
         </>
       )}
       {answer.services && (
         <>
           <Subtitle>Food and groceries</Subtitle>
-          <Parts table={answer.services} dates={result.understood} />
+          <Parts table={answer.services} dates={dates} />
         </>
       )}
       {same.length > 0 && (
@@ -306,7 +326,7 @@ function AnswerBody({ result, answer, onWhy }: { result: Result; answer: Answer;
 }
 
 const topics = (list: { topic: string }[]) => capital(new Intl.ListFormat('en-GB').format(list.map((c) => c.topic)))
-const lastWeek = (a: Answer) => a.plan.dates.from === '2026-11-23' && a.plan.dates.to === '2026-11-29'
+const lastWeek = (a: Answer) => !a.left_out && a.plan.dates.from === '2026-11-23' && a.plan.dates.to === '2026-11-29'
 
 // What a total is made of. The last row is the total. Columns are named after the dates, when given.
 function Parts({ table, first = '', dates }: { table: Table; first?: string; dates?: Line }) {
@@ -391,9 +411,15 @@ function Card({ receipt: r, passed }: { receipt: Receipt; passed?: string[] | nu
         <dd>{r.filters}</dd>
         <dt className={term}>Dates</dt>
         <dd>{r.dates}</dd>
+        {r.left_out && (
+          <>
+            <dt className={term}>Left out</dt>
+            <dd>{r.left_out}</dd>
+          </>
+        )}
         <dt className={term}>Data up to</dt>
         <dd>
-          {r.data_up_to}. {r.complete ? 'Complete.' : 'Later data is missing.'}
+          {r.data_up_to}. {!r.complete ? 'Later data is missing.' : r.left_out ? 'All days counted are complete.' : 'Complete.'}
         </dd>
       </dl>
       <hr className="my-4.5 border-t-2 border-dashed border-line" />
@@ -458,7 +484,7 @@ export function ReceiptView({ receipt, result, back, passed }: { receipt: Receip
           )}
           {rows.length > 1 && (
             <div className="mt-5">
-              <Parts table={{ rows }} first={receipt.id === 'services' ? 'Service' : sellerNames[result.answer?.plan.service ?? 'food']} dates={result.understood} />
+              <Parts table={{ rows }} first={receipt.id === 'services' ? 'Service' : sellerNames[result.answer?.plan.service ?? 'food']} dates={result.answer?.left_out?.counted ?? result.understood} />
             </div>
           )}
           {receipt.working && (

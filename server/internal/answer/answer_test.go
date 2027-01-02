@@ -109,7 +109,7 @@ func TestAnswers(t *testing.T) {
 		same(t, "checked", strings.Join(checked, "\n"), strings.Join([]string{
 			"Was delivery slower? Median delivery time, Tampines 27 min 28 min +1 min false",
 			"Were there fewer vouchers? Orders using a voucher, Tampines 22.1% 21.8% −0.3 points false",
-			"Were nearby districts down too? Completed food orders, Pasir Ris. Left out, with incomplete data: Bedok. 17,153 17,050 −0.6% false"}, "\n"))
+			"Were nearby districts down too? Completed food orders, Bedok and Pasir Ris, Mon 23 to Sat 28 Nov. Sun 29 Nov is left out: Bedok data stops at 18:00 that day. Tampines fell 11.5% on the same days. 34,441 35,410 +2.8% false"}, "\n"))
 		r := a.Receipts[0]
 		same(t, "receipt", strings.Join([]string{r.Name, r.Filters, r.Dates, r.DataUpTo, fmt.Sprint(r.Complete)}, " / "),
 			"Completed orders / Service is food. District is Tampines. / 23 to 29 Nov 2026, against 16 to 22 Nov 2026 / Sun 29 Nov 2026, 23:59 / true")
@@ -143,12 +143,44 @@ func TestAnswers(t *testing.T) {
 	t.Run("late", func(t *testing.T) {
 		a := ask(t, planFor(t, "lookup", "completed_orders", "food", "Bedok", "2026-11-29 2026-11-29", ""))
 		same(t, "answer", fmt.Sprint(a.Status, ": ", a.Headline, ". ", lead(a)), "late: Yesterday is not complete yet. Bedok data stops at 18:00 on Sun 29 Nov. A count now would look like a drop that did not happen. The last complete day is Sat 28 Nov: 3,870 completed food orders.")
-		for _, p := range []plan.Plan{
-			planFor(t, "explain", "net_gmv", "", "Bedok", lastWeek, weekBefore),
-			planFor(t, "lookup", "delivery_time", "food", "", lastWeek, ""), // all districts include Bedok
+		if a.LeftOut != nil || len(a.Receipts) != 1 {
+			t.Errorf("got %+v with %d receipts", a.LeftOut, len(a.Receipts))
+		}
+	})
+	t.Run("a missing day is named", func(t *testing.T) {
+		const sixDays = "Mon 23 to Sat 28 Nov"
+		a := ask(t, planFor(t, "lookup", "completed_orders", "food", "Bedok", lastWeek, weekBefore))
+		same(t, "answer", fmt.Sprint(a.Headline, ". ", lead(a)), "Bedok is up 4.7% over the six complete days. Bedok had 21,060 completed food orders from "+sixDays+", up 4.7% from 20,116 on the same days the week before.")
+		same(t, "left out", fmt.Sprint(a.LeftOut.Title, " ", a.LeftOut.Text, " ", a.LeftOut.Days, a.LeftOut.Counted, len(a.Days)), "Sun 29 Nov is left out. Bedok data stops at 18:00 that day. Sun 22 Nov is left out too, so both weeks have the same six days. [2026-11-29] 23 to 28 Nov against 16 to 21 Nov 12")
+		r := a.Receipts[0]
+		same(t, "receipt", fmt.Sprint(r.Dates, " / ", r.LeftOut, " / ", r.DataUpTo, " / ", r.Complete), "23 to 28 Nov 2026, against 16 to 21 Nov 2026 / Sun 29 Nov 2026, and Sun 22 Nov 2026 to match. / Sun 29 Nov 2026, 18:00 / true")
+		same(t, "plan", a.Plan.Dates.To+" "+a.Plan.Compare.To, "2026-11-29 2026-11-22")
+		for _, c := range []struct {
+			plan plan.Plan
+			want string // how the days that count are named, and what is left out
+		}{
+			{planFor(t, "lookup", "delivery_time", "food", "", lastWeek, ""), "from " + sixDays + ".|Sun 29 Nov is left out for every district. Bedok data stops at 18:00 that day."},
+			{planFor(t, "lookup", "completed_orders", "food", "Bedok", "2026-11-28 2026-11-29", ""), "on Sat 28 Nov.|Sun 29 Nov is left out. Bedok data stops at 18:00 that day."},
+			{planFor(t, "lookup", "completed_orders", "food", "Bedok", "2026-11-15 2026-11-29", "2026-11-02 2026-11-13"), "from 15 to 28 Nov, up|Sun 29 Nov is left out. Bedok data stops at 18:00 that day."}, // the other period is shorter
+			{planFor(t, "lookup", "voucher_share", "food", "Bedok", "2026-11-16 2026-11-22", lastWeek), "from Mon 16 to Sat 21 Nov, |Sun 22 Nov is left out. Bedok data stops at 18:00 on Sun 29 Nov. Sun 29 Nov is left out too, so both weeks have the same six days."},
+			{planFor(t, "explain", "completed_orders", "groceries", "Bedok", lastWeek, weekBefore), "3,116 completed grocery orders from " + sixDays + ", up 8.3% from 2,877 on the same days the week before.|Sun 29 Nov is left out."},
+			{planFor(t, "explain", "net_gmv", "", "Bedok", lastWeek, weekBefore), "from " + sixDays + "|Sun 29 Nov is left out."},
 		} {
-			if a := ask(t, p); a.Status != Late || a.Sellers != nil || len(a.Receipts) != 1 {
-				t.Errorf("%+v: got %s with %d receipts", p, a.Status, len(a.Receipts))
+			a := ask(t, c.plan)
+			if a.LeftOut == nil {
+				t.Errorf("%+v: nothing is named as left out", c.plan)
+				continue
+			}
+			said, gone := lead(a), a.LeftOut.Title.String()+" "+a.LeftOut.Text.String()
+			t.Logf("%s: %s. %s / %s", a.Status, a.Headline, said, gone)
+			words, missing, _ := strings.Cut(c.want, "|")
+			if a.Status != Ready || !strings.Contains(said, words) || !strings.Contains(gone, missing) {
+				t.Errorf("want %s", c.want)
+			}
+			for _, r := range a.Receipts {
+				if !r.Complete || r.LeftOut == "" {
+					t.Errorf("receipt %s does not name the missing day", r.ID)
+				}
 			}
 		}
 	})

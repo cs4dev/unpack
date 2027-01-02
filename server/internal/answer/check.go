@@ -77,6 +77,9 @@ func (a *Answer) pieces() []Piece {
 	for _, l := range append([]Line{a.Headline, a.Caveat}, a.Lead...) {
 		out = append(out, l...)
 	}
+	if a.LeftOut != nil {
+		out = append(append(out, a.LeftOut.Title...), a.LeftOut.Text...)
+	}
 	for _, d := range a.Days {
 		out = append(out, d.Value)
 	}

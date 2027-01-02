@@ -145,41 +145,71 @@ func (w *work) checked(topic, question string, scope Line, receipt string, moved
 		Change: w.figure(receipt, calc{op: change, a: a, b: b})})
 }
 
-// nextDoor lists the districts that border the one asked about: those to compare, and those whose data is incomplete.
-func (w *work) nextDoor() (use, skipped []string) {
+// nextDoor lists the districts that border the one asked about: those with complete data for the
+// dates, those with some complete days, and those without any.
+func (w *work) nextDoor() (whole, partly, none []string) {
 	for _, d := range plan.Neighbours[w.plan.District] {
 		if !slices.ContainsFunc(w.feeds, func(f metrics.Feed) bool { return f.District == d }) {
 			continue // the small set has only some districts
 		}
-		if _, late := w.firstLate([]string{d}, w.periods()); late {
-			skipped = append(skipped, d)
-		} else {
-			use = append(use, d)
+		switch c := w.cut([]string{d}, w.periods()); {
+		case c == nil:
+			whole = append(whole, d)
+		case c.days > 0:
+			partly = append(partly, d)
+		default:
+			none = append(none, d)
 		}
 	}
-	return use, skipped
+	return whole, partly, none
 }
 
-// neighbours compares the districts next door, leaving out any without complete data.
+// neighbours compares the districts next door. When one is late, only the days it has are compared,
+// for all of them and for the district itself.
 func (w *work) neighbours(direction int64) error {
-	use, skipped := w.nextDoor()
+	use, partly, skipped := w.nextDoor()
+	use = append(use, partly...)
+	slices.Sort(use)
 	if len(use) == 0 {
 		return nil
 	}
+	periods, short := w.periods(), w.cut(use, w.periods())
+	if short != nil {
+		periods = short.kept
+	}
 	const receipt = "neighbours"
-	if err := w.measure(receipt, metrics.CompletedOrders, metrics.Filter{Service: w.plan.Service, Districts: use}, w.periods(), metrics.Total); err != nil {
+	if err := w.measure(receipt, metrics.CompletedOrders, metrics.Filter{Service: w.plan.Service, Districts: use}, periods, metrics.Total); err != nil {
 		return err
 	}
 	a, b := w.num(at(receipt, after)), w.num(at(receipt, before))
 	if b == 0 {
 		return nil
 	}
-	ownAfter, ownBefore := w.num(at("total", after)), w.num(at("total", before))
+	own := map[string][]ref{after: at("total", after), before: at("total", before)}
+	if short != nil {
+		w.out.Receipts[len(w.out.Receipts)-1].LeftOut = short.receipt()
+		for _, p := range periods {
+			own[p.Name] = nil
+			for day := p.From; day <= p.To; day = addDays(day, 1) {
+				own[p.Name] = append(own[p.Name], at("days", p.Name, day)...)
+			}
+		}
+	}
+	ownAfter, ownBefore := w.num(own[after]), w.num(own[before])
 	// Half of the district's own percentage, in the same direction.
 	moved := ownBefore != 0 && 2*(a-b)*direction*ownBefore >= (ownAfter-ownBefore)*direction*b
 	scope := Line{text("Completed " + w.serviceWord() + "orders, ")}
 	scope = append(scope, names(use)...)
-	scope = append(scope, text("."))
+	if short != nil {
+		scope = append(append(scope, text(", "), date(weekdays(periods[len(periods)-1])), text(". ")), short.title()...)
+		scope = append(append(scope, text(": ")), short.stops()...)
+		if ownBefore != 0 && ownAfter != ownBefore && w.metric.ID == metrics.CompletedOrders {
+			scope = append(scope, text(" "), name(w.plan.District), text(pick(ownAfter > ownBefore, " rose ", " fell ")),
+				w.figure("days", calc{op: percent, a: own[after], b: own[before]}), text(" on the same "+short.dayWord()+"."))
+		}
+	} else {
+		scope = append(scope, text("."))
+	}
 	if len(skipped) > 0 {
 		scope = append(append(append(scope, text(" Left out, with incomplete data: ")), names(skipped)...), text("."))
 	}

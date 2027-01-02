@@ -23,10 +23,13 @@ type span struct {
 	To   string `json:"to"`
 }
 
-// inWeek is a district on the week map. Without complete data it has no figures at all.
+// inWeek is a district on the week map. When its data is late, the figures are for the days that are
+// complete, and LeftOut names the others. Without a complete day it has no figures at all.
 type inWeek struct {
 	Name      string     `json:"name"`
-	Complete  bool       `json:"complete"`
+	Days      int        `json:"days"`
+	Counted   string     `json:"counted,omitempty"`
+	LeftOut   string     `json:"left_out,omitempty"`
 	DataUntil *time.Time `json:"data_until,omitempty"` // when the data stops too early
 	Orders    *int64     `json:"orders,omitempty"`
 	Before    *int64     `json:"before,omitempty"`
@@ -86,10 +89,13 @@ func addMap(mux *http.ServeMux, data metrics.Querier) {
 		}
 		out := make([]inWeek, len(list))
 		for i, d := range list {
-			v := inWeek{Name: d.District, Complete: d.Complete, DataUntil: lateFeed(d.Feed, week.AddDate(0, 0, 7))}
+			v := inWeek{Name: d.District, Days: d.Days, DataUntil: lateFeed(d.Feed, week.AddDate(0, 0, 7))}
 			before, after := int64(0), int64(0) // nothing to compare: no change to explain
-			if d.Complete {
+			if d.Days > 0 {
 				v.Orders = &d.Orders
+			}
+			if d.Days > 0 && d.Days < 7 {
+				v.Counted, v.LeftOut = answer.WeekDays(week.Format(time.DateOnly), d.Days)
 			}
 			if d.Compared && d.Before > 0 {
 				before, after = d.Before, d.Orders
@@ -144,13 +150,15 @@ func storesInWeek(ctx context.Context, data metrics.Querier, service metrics.Ser
 	}
 	var periods []metrics.Period
 	for _, d := range districts {
-		if d.District != district || !d.Complete {
+		if d.District != district || d.Days == 0 {
 			continue
 		}
-		this, last := weekOf(week), weekOf(week.AddDate(0, 0, -7))
-		periods = append(periods, metrics.Period{Name: "after", From: this.From, To: this.To})
+		days := func(name string, monday time.Time) metrics.Period {
+			return metrics.Period{Name: name, From: monday.Format(time.DateOnly), To: monday.AddDate(0, 0, d.Days-1).Format(time.DateOnly)}
+		}
+		periods = append(periods, days("after", week))
 		if d.Compared {
-			periods = append(periods, metrics.Period{Name: "before", From: last.From, To: last.To})
+			periods = append(periods, days("before", week.AddDate(0, 0, -7)))
 		}
 	}
 	return storesIn(ctx, data, service, district, periods)

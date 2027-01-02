@@ -73,6 +73,8 @@ func lastMinute(until time.Time) string {
 func (w *work) when() Line {
 	d := *w.plan.Dates
 	switch {
+	case w.short != nil:
+		return Line{text(pick(d.From == d.To, " on ", " from ")), date(weekdays(metrics.Period{From: d.From, To: d.To}))}
 	case d == plan.Range{From: "2026-11-23", To: "2026-11-29"}:
 		return Line{text(" last week")}
 	case d == plan.Range{From: "2026-11-29", To: "2026-11-29"}:
@@ -174,9 +176,20 @@ func (w *work) changeWords() Line {
 	}
 	word := pick(now > old, "up", "down")
 	if unit == metrics.Percent || unit == metrics.Minutes || w.num(b) == 0 {
-		return Line{text(", " + word + " from "), was}
+		return append(Line{text(", " + word + " from "), was}, w.sameDays()...)
 	}
-	return Line{text(", " + word + " "), w.figure("total", calc{op: percent, a: a, b: b}), text(" from "), was}
+	return append(Line{text(", " + word + " "), w.figure("total", calc{op: percent, a: a, b: b}), text(" from "), was}, w.sameDays()...)
+}
+
+// sameDays says what a shortened period is compared with.
+func (w *work) sameDays() Line {
+	switch {
+	case w.short == nil:
+		return nil
+	case addDays(w.plan.Compare.From, 7) == w.plan.Dates.From:
+		return Line{text(" on the same " + w.short.dayWord() + " the week before")}
+	}
+	return Line{text(" ("), date(span(w.plan.Compare.From, w.plan.Compare.To, false)), text(")")}
 }
 
 // shown is a value rounded as it is displayed.
@@ -194,6 +207,11 @@ func (w *work) writePlain() {
 	w.out.Lead = []Line{first}
 	if w.metric.Unit == metrics.Orders {
 		w.out.Headline = first[:len(first)-1]
+		if a, b := at("total", after), at("total", before); w.short != nil && w.plan.Compare != nil && w.num(b) != 0 && w.num(a) != w.num(b) {
+			all := w.plan.District == ""
+			w.out.Headline = Line{pick(all, text("All districts together"), name(w.plan.District)), text(pick(all, " are ", " is ") + pick(w.num(a) > w.num(b), "up ", "down ")),
+				w.figure("total", calc{op: percent, a: a, b: b}), text(" over the " + w.short.howMany() + "complete " + w.short.dayWord())}
+		}
 	} else {
 		w.out.Headline = Line{text(w.metric.Name + w.was()), w.figure("total", calc{op: value, a: at("total", after)})}
 		if c := w.changeWords(); len(c) > 1 {

@@ -60,6 +60,7 @@ type Answer struct {
 	Named    []string   `json:"named,omitempty"`
 	Passed   []string   `json:"passed"`
 	Receipts []*Receipt `json:"receipts"`
+	LeftOut  *LeftOut   `json:"left_out,omitempty"`
 }
 
 // Day is one point of the chart.
@@ -102,6 +103,7 @@ type Receipt struct {
 	Filters  string     `json:"filters"`
 	Dates    string     `json:"dates"`
 	DataUpTo string     `json:"data_up_to"`
+	LeftOut  string     `json:"left_out,omitempty"`
 	Complete bool       `json:"complete"`
 	Rows     int        `json:"rows"`
 	SQL      string     `json:"sql"`
@@ -142,6 +144,7 @@ type work struct {
 	feeds   []metrics.Feed
 	results results
 	out     *Answer
+	short   *cut  // set when days at the end are left out; plan then has the days that count
 	err     error // the first failure while writing figures
 	step    func(Step)
 }
@@ -189,6 +192,14 @@ func (a Answerer) start(ctx context.Context, p plan.Plan) (w *work, done func(),
 		done()
 		return nil, nil, fmt.Errorf("%s is not in the loaded data", p.District)
 	}
+	if c := w.cut(w.districts(), w.periods()); c != nil && c.days > 0 {
+		w.short, w.out.LeftOut = c, c.leftOut(p.District == "")
+		now := c.kept[len(c.kept)-1]
+		w.plan.Dates = &plan.Range{From: now.From, To: now.To}
+		if len(c.kept) > 1 {
+			w.plan.Compare = &plan.Range{From: c.kept[0].From, To: c.kept[0].To}
+		}
+	}
 	return w, done, nil
 }
 
@@ -206,7 +217,7 @@ func (w *work) run() error {
 		w.hold(Line{text("Data for "), date(longDay(missing)), text(" is missing, so the totals would be too low.")})
 		return w.finish()
 	}
-	w.out.Passed = append(w.out.Passed, "Every day asked about is complete")
+	w.out.Passed = append(w.out.Passed, pick(w.short == nil, "Every day asked about is complete", "Every day counted is complete"))
 	w.step(Measured)
 	for _, step := range []func() (held bool, err error){w.byService, w.madeOf, w.explain} {
 		if held, err := step(); err != nil {
@@ -288,6 +299,9 @@ func (w *work) measure(id string, metric metrics.ID, f metrics.Filter, periods [
 	_, late := w.firstLate(covered, periods)
 	w.out.Receipts = append(w.out.Receipts, &Receipt{ID: id, Metric: res.Metric.ID, Name: res.Metric.Name, Summary: res.Metric.Summary,
 		Filters: describe(f), Dates: describePeriods(periods), DataUpTo: lastMinute(until), Complete: !late, Rows: len(res.Rows), SQL: res.SQL})
+	if w.short != nil {
+		w.out.Receipts[len(w.out.Receipts)-1].LeftOut = w.short.receipt()
+	}
 	return nil
 }
 
@@ -455,6 +469,9 @@ func nameSellers(keys []string, moves map[string]int64, total int64) []string {
 func (w *work) explain() (held bool, err error) {
 	if w.plan.Kind != plan.Explain || !w.metric.Adds {
 		w.writePlain()
+		if w.short != nil && w.plan.Compare != nil {
+			w.chart() // shows which day is missing
+		}
 		return false, nil
 	}
 	if err := w.measure("sellers", w.metric.ID, w.filter(), w.periods(), metrics.BySeller); err != nil {
@@ -481,13 +498,7 @@ func (w *work) explain() (held bool, err error) {
 	w.out.Named = named
 	w.step(Split)
 	w.sellerTable(keys, named)
-	for _, p := range []string{before, after} {
-		for _, r := range w.results["days"].Rows {
-			if r.Period == p {
-				w.out.Days = append(w.out.Days, Day{p, r.Key, w.figure("days", calc{op: value, a: at("days", p, r.Key)})})
-			}
-		}
-	}
+	w.chart()
 	found, err := w.causes(named, direction)
 	if err != nil {
 		return false, err
@@ -522,4 +533,15 @@ func (w *work) sellerTable(keys, named []string) {
 	}
 	t.Rows = append(t.Rows, w.row(total, "total"))
 	w.out.Sellers = t
+}
+
+// chart lists every day's value.
+func (w *work) chart() {
+	for _, p := range []string{before, after} {
+		for _, r := range w.results["days"].Rows {
+			if r.Period == p {
+				w.out.Days = append(w.out.Days, Day{p, r.Key, w.figure("days", calc{op: value, a: at("days", p, r.Key)})})
+			}
+		}
+	}
 }

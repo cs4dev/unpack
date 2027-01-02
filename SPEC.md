@@ -44,8 +44,8 @@ Unpack answers questions about food and grocery delivery in plain English, and e
 1. **Plan.** AI turns a question into one plan: kind (`lookup`, `explain`, `clarify`, `refuse`), metric, service, district, dates, comparison dates. It may use only values from fixed lists. It never returns SQL or figures. Owner: `internal/plan`.
 2. **Validate.** Code rejects any plan with an unknown value. One retry, then "AI unavailable".
 3. **Query.** Code builds SQL from metric definitions, with values passed as parameters, through a database user that can only read, with a 5-second limit. Owner: `internal/metrics`, the only place a metric is defined.
-4. **Explain.** For a change, code splits it by seller, then checks hours online or stock, delivery time, voucher share and neighbouring districts. It compares only neighbours whose data is complete for the dates. It names the fewest sellers, at most 3, that make up at least 75% of the change; otherwise it says the change is spread out.
-5. **Check.** Parts add up to the total exactly; all days are complete; every figure in the answer equals a query result. Any failure means no answer is shown.
+4. **Explain.** For a change, code splits it by seller, then checks hours online or stock, delivery time, voucher share and neighbouring districts. When a neighbour's data is late, all neighbours and the district itself are compared on the days that are complete, and the missing day is named. It names the fewest sellers, at most 3, that make up at least 75% of the change; otherwise it says the change is spread out.
+5. **Check.** Parts add up to the total exactly; all days counted are complete; every figure in the answer equals a query result. Any failure means no answer is shown.
 6. **Write.** Code fills sentence templates. Every explanation states what the data does not prove.
 7. **Unclear terms.** "GMV" without net or gross asks back. If no service is named, the answer covers both and splits them.
 8. **Limits.** 10 questions per visitor per day, by signed cookie and by a hashed network address with a higher ceiling of 50. US$2 of AI spend per day for everyone. Both are checked before the AI is called and start again at midnight Singapore time. The example questions and unedited map questions use saved plans: they cost nothing and do not count. Each run of "Find out why" counts as one question; for the example questions its steps are saved too, and cost nothing. A typed follow-up counts as one question; a suggested one is worked out by code, costs nothing and does not count.
@@ -53,6 +53,7 @@ Unpack answers questions about food and grocery delivery in plain English, and e
 10. **Find out why.** For an answer that names sellers, unless they are new or came back online, AI looks for the reason. It chooses each step from a fixed list: search the notes, or measure a metric. It takes at most 8 steps, and then reports a note, a quote and a reason from a fixed list for each seller, or none. Code runs the steps and writes every sentence and figure. Code accepts a reason only if the note names the seller, was written within a day of when it went offline (for other changes: from 3 days before the period until its end), and holds the quote word for word. Without an accepted reason the page says that no note explains it. Notes are data to the AI, never instructions. Owner: `internal/why`.
 11. **Follow-ups.** A question asked from an answer may leave out what stays the same. AI gets the plan of the question before, never its text, figures or answer, and returns a whole new plan with the same rules. Code compares the two plans and says what changed and what was kept. A question that is complete by itself keeps nothing. A follow-up that does not say what to change is not guessed: the page shows what is remembered and asks again. Refused questions are not remembered; the last answered one is. Code suggests up to three follow-ups: the other service, the period before, and a neighbouring district.
 12. **Usage.** Each Singapore day has totals: visits, questions typed or picked from a list, what came of them, the metric of an answer or the reason of a refusal, what "Find out why" found, votes, and AI cost. A visit is one browser on one day, by its signed cookie; it came back if it was here on one of the 30 days before. A question is counted once, also when it asks which GMV was meant; a cancelled one is not. Counting never stops or changes an answer. Everyone with the site password sees the same page: the last 12 weeks at most, since counting began.
+13. **Late data.** When the dates asked about end on days that are not complete for a district, those days are left out. The period it is compared with loses as many days at its end, so both have the same days. With several districts, the day is left out for all of them. The answer, its chart and every receipt name the days left out. When not one day asked about is complete, no figure is shown for it.
 
 ## §5 API surface
 All under `/api`, JSON. Everything but `/session` and `/health` needs the site password.
@@ -65,7 +66,7 @@ All under `/api`, JSON. Everything but `/session` and `/health` needs the site p
 | `POST /answers/{id}/vote` | yes or no, comment up to 500 characters | One vote per visitor per answer, and one for its reason; voting again replaces it. |
 | `POST /answers/{id}/why` | | each step as it is done, then the likely reasons, or none. Done once for each answer and then saved. |
 | `GET /answers/{id}/why` | | the saved reasons |
-| `GET /map` | service, and a week or a day | orders per district, and per hour for a day, from a summary table built with the data. Late districts are marked, never sent as zero. |
+| `GET /map` | service, and a week or a day | orders per district, and per hour for a day, from a summary table built with the data. A late district has the figures of its complete days and the name of the missing one; a missing hour is marked, never sent as zero. |
 | `GET /map/stores` | district, service, and last week or a day | that district's sellers: name, point, orders, and for a week the change. Same query builder as answers. |
 | `GET /places` | search text | matching districts and sellers, at most 20 |
 | `GET /metrics`, `GET /metrics/{id}` | | definitions as used by the query builder |
@@ -90,7 +91,7 @@ Go API, Postgres, React with TypeScript, TanStack Query, Three.js (map page only
 - **AC-4** Every figure in an answer opens a receipt with metric, filters, dates, data freshness and query. Running that query gives the same figure. [screen: receipt-orders, receipt-hours, receipt-ruled-out]
 - **AC-5** "GMV" without net or gross asks which one before any figure is shown, and then uses the one chosen. [screen: clarify, answer-gmv]
 - **AC-6** A question the data cannot answer gets a refusal, no figure, and a question that can be answered. [screen: refuse]
-- **AC-7** When the dates asked about are incomplete, no figure is shown for them; the last complete day is offered. [screen: late-data]
+- **AC-7** When no day asked about is complete, no figure is shown for it; the last complete day is offered. [screen: late-data]
 - **AC-8** An answer whose parts do not add up is held back, with both totals shown. [screen: check-failed]
 - **AC-9** When the AI fails or times out, the question is kept, and saved answers, metrics and test results still open. [screen: unavailable]
 - **AC-10** The 11th question in a day, or any question after US$2 of spend, makes no AI call and shows the limit screen. [screen: limit]
@@ -102,7 +103,7 @@ Go API, Postgres, React with TypeScript, TanStack Query, Three.js (map page only
 - **AC-16** Instructions hidden in a question cannot produce SQL, a value outside the fixed lists, or a write to the database. [non-visual]
 - **AC-17** Every question has a trace with its plan, checks, time and cost. Unpack still answers when Langfuse is stopped. [non-visual]
 - **AC-18** Merging to main runs the gate, then the evals if AI behavior changed, builds the images and deploys. A failed health check brings back the last version. [non-visual]
-- **AC-20** The map shows 28 districts for food or groceries, with last week's change, and its figures equal those in an answer to the same question. A district whose data is late for that week is marked "Incomplete" and has no figure. [screen: map]
+- **AC-20** The map shows 28 districts for food or groceries, with last week's change, and its figures equal those in an answer to the same question. A district whose data is late for that week has the figures of its complete days, marked "6 of 7 days", and the panel and the table name the day left out. [screen: map]
 - **AC-21** Searching a district or store name selects its district. Asking from there opens an answer about that district. [screen: map]
 - **AC-22** The replay steps through Sun 29 Nov by hour and is labelled as sample data, not live. Bedok shows "No data" from 18:00. [screen: map]
 - **AC-23** Every map figure is also in a table that works by keyboard. Without 3D support the table opens instead. Nothing plays by itself. [screen: map]
@@ -130,6 +131,8 @@ Go API, Postgres, React with TypeScript, TanStack Query, Three.js (map page only
 - **AC-45** It shows what came of the questions, what the answers were about, why some could not be answered, and how often "Find out why" found a reason. These counts add up to the questions counted. [screen: usage]
 - **AC-46** The page says how each figure is counted. [screen: usage-early, usage]
 - **AC-47** Deleting votes and browser ids after 30 days changes no total. The page and its data hold no question text, comment or browser id, and need the site password. [non-visual]
+- **AC-48** When a longer period ends on a day with late data, the answer counts the complete days, compares them with the same days before, and names the day left out above the chart, in it, and on every receipt. For all districts together the day is left out for every district. [screen: six-days, six-days-all]
+- **AC-49** When a neighbouring district's data is late, the check of nearby districts uses the same complete days for all, and names the day left out. [screen: receipt-ruled-out]
 
 
 ## §9 Glossary

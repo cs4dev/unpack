@@ -38,7 +38,7 @@ const mix = (a: readonly number[], b: readonly number[], t: number) => `rgb(${a.
 
 const change = (d: DistrictWeek) => (d.before && d.orders !== undefined ? (d.orders - d.before) / d.before : 0)
 const moved = (s: Store) => (s.orders !== undefined && s.before !== undefined ? s.orders - s.before : undefined)
-const figure = (d: Shown, show: Show) => (d.missing ? (show === 'week' ? 'Incomplete' : 'No data') : show === 'week' ? (d.week.change ?? count(d.orders)) : count(d.orders))
+const figure = (d: Shown, show: Show) => (d.missing ? (show === 'week' ? 'Incomplete' : 'No data') : show === 'week' ? `${d.week.change ?? count(d.orders)}${d.week.left_out ? `, ${d.week.days} of 7 days` : ''}` : count(d.orders))
 
 export function MapPage() {
   const [params, setParams] = useSearchParams()
@@ -281,7 +281,7 @@ export function MapPage() {
                       <StoreList
                         list={list}
                         service={service}
-                        when={show === 'day' && sunday ? `on ${day(sunday)}` : 'last week'}
+                        when={show === 'day' && sunday ? `on ${day(sunday)}` : now?.week.counted ? `from ${now.week.counted}` : 'last week'}
                         chosen={store?.name}
                         onChoose={(name) => {
                           setStore({ name, move: true })
@@ -388,7 +388,7 @@ function Picture({ shown, most, show, selected, streets, full, icon, onFull, onZ
   }
   const small = size.w < 550
   const rank = (d: Shown) => (d.missing ? 0 : show === 'week' ? Math.abs(change(d.week)) : d.orders)
-  const first = (d: Shown) => (d.name === selected ? 3 : d.name === hover ? 2 : d.missing ? 1 : 0)
+  const first = (d: Shown) => (d.name === selected ? 3 : d.name === hover ? 2 : d.missing || (show === 'week' && d.week.left_out) ? 1 : 0)
   const wanted = (anchors.length ? [...shown] : [])
     .sort((a, b) => first(b) - first(a) || rank(b) - rank(a))
     .map((d) => {
@@ -722,14 +722,21 @@ function Details({ district: d, service, show, hour, quiet, stores, question, on
             <b>{count(d.orders)}</b> completed {noun[service]} orders, placed from {clock(hour)} to {clock(hour).replace(':00', ':59')}
           </p>
         ) : (
-          <p className="mb-5">
-            <b>{count(d.orders)}</b> completed {noun[service]} orders last week
-            {d.week.change && (
-              <>
-                , <b>{d.week.change}</b> against the week before
-              </>
+          <>
+            <p className="mb-5">
+              <b>{count(d.orders)}</b> completed {noun[service]} orders {d.week.counted ? `from ${d.week.counted}` : 'last week'}
+              {d.week.change && (
+                <>
+                  , <b>{d.week.change}</b> against the {d.week.counted ? 'same days the ' : ''}week before
+                </>
+              )}
+            </p>
+            {d.week.left_out && d.dataUntil && (
+              <p className="my-4 rounded bg-[#fff3d9] px-4 py-3 text-[#6b4700]">
+                <b>{d.week.left_out}.</b> Data stops at {time(d.dataUntil)} {d.week.days === 6 ? 'that day' : `on ${day(d.dataUntil)}`}.
+              </p>
             )}
-          </p>
+          </>
         )}
         {top.length > 0 && (
           <table className="mb-5 w-full border-collapse text-sm">
@@ -792,6 +799,11 @@ function Table({ shown, show, selected, onPick }: { shown: Shown[]; show: Show; 
               <button type="button" aria-current={d.name === selected || undefined} onClick={() => onPick(d.name)} className="cursor-pointer text-left text-brand underline underline-offset-4 hover:text-brand-strong">
                 {d.name}
               </button>
+              {show === 'week' && d.week.left_out && (
+                <span className="block text-[13px] text-muted">
+                  {d.week.counted}. {d.week.left_out}
+                </span>
+              )}
             </td>
             <td className={`${cell} text-right tabular-nums`}>{d.missing ? (show === 'week' ? 'Incomplete' : 'No data') : count(d.orders)}</td>
             {show === 'week' && <td className={`${cell} text-right tabular-nums`}>{d.week.change}</td>}

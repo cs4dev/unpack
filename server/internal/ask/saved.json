@@ -24,6 +24,12 @@
     "plan": { "kind": "refuse", "reason": "other_platform" }
   },
   {
+    "id": "bedok-food-last-week",
+    "question": "How did food orders change in Bedok last week?",
+    "note": "Leaves out a day with late data",
+    "plan": { "kind": "lookup", "metric": "completed_orders", "service": "food", "district": "Bedok", "dates": { "from": "2026-11-23", "to": "2026-11-29" } }
+  },
+  {
     "id": "bedok-food-yesterday",
     "question": "How many food orders did Bedok have yesterday?",
     "note": "Warns that data is late",

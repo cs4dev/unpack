@@ -42,7 +42,7 @@ One of the notes gives orders to the AI. It is part of the tests.
 
 - **Explains a change:** which sellers it comes from, and whether hours online, stock, delivery time, vouchers or neighbouring districts moved with it. It also says what the data does not prove.
 - **Asks back** when "GMV" could mean gross or net.
-- **Refuses** what the data cannot answer, and warns when a district's data is late instead of showing a false drop.
+- **Refuses** what the data cannot answer, and when a district's data is late, counts the complete days and names the one it leaves out, instead of showing a false drop.
 - **Shows a map** of 28 districts in 3D, with a replay of one day. Zoom in for streets and about 9,000 made-up stores.
 - **Shows its own use:** who came back, what people asked, what it could not answer, votes and AI cost. Only daily totals are kept.
 - **Limits cost:** 10 questions a day for each visitor and US$2 a day for everyone. A question costs about US$0.0003, and a search for the reason about US$0.002.

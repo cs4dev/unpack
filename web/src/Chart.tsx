@@ -18,7 +18,8 @@ export function gap(most: number) {
 export function Chart({ answer, dates }: { answer: Answer; dates?: Line }) {
   const before = answer.days?.filter((d) => d.period === 'before') ?? []
   const after = answer.days?.filter((d) => d.period === 'after') ?? []
-  const groups = Math.max(before.length, after.length)
+  const missing = answer.left_out?.days ?? []
+  const groups = Math.max(before.length, after.length + missing.length)
   const most = Math.max(1, ...[...before, ...after].map((d) => size(d.value.text)))
   const y = (n: number) => base - (n / most) * (base - top)
   const step = width / groups
@@ -57,11 +58,22 @@ export function Chart({ answer, dates }: { answer: Answer; dates?: Line }) {
             </rect>
           )),
         )}
-        {after.map(
+        {missing.map((d, i) => (
+          <g key={d}>
+            <rect x={(after.length + i + 0.1) * step} y={top} width={step * 0.8} height={base - top} rx={Math.min(3, step / 12)} strokeDasharray="4 4" className="fill-none stroke-muted" />
+            {weekly &&
+              ['Left', 'out'].map((word, n) => (
+                <text key={word} x={(after.length + i + 0.5) * step} y={92 + 15 * n} textAnchor="middle" className="fill-muted">
+                  {word}
+                </text>
+              ))}
+          </g>
+        ))}
+        {[...after.map((d) => d.day), ...missing].map(
           (d, i) =>
             i % Math.ceil(groups / 7) === 0 && (
-              <text key={d.day} x={(i + 0.5) * step} y="188" textAnchor="middle" className="fill-muted">
-                {label(d.day)}
+              <text key={d} x={(i + 0.5) * step} y="188" textAnchor="middle" className="fill-muted">
+                {label(d)}
               </text>
             ),
         )}
@@ -94,6 +106,12 @@ export function Chart({ answer, dates }: { answer: Answer; dates?: Line }) {
             <tr key={d.period + d.day}>
               <th scope="row">{date(d.day, { weekday: 'long', day: 'numeric', month: 'long' })}</th>
               <td>{d.value.text}</td>
+            </tr>
+          ))}
+          {missing.map((d) => (
+            <tr key={d}>
+              <th scope="row">{date(d, { weekday: 'long', day: 'numeric', month: 'long' })}</th>
+              <td>Left out</td>
             </tr>
           ))}
         </tbody>

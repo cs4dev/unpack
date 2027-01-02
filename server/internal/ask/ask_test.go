@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"unpack/internal/answer"
+	"unpack/internal/plan"
 	"unpack/internal/store/questions"
 	"unpack/internal/store/storetest"
 )
@@ -171,14 +172,15 @@ func TestService(t *testing.T) {
 	}
 
 	t.Run("saved questions need no AI and are not stored", func(t *testing.T) {
-		if len(saved) != 6 {
-			t.Fatalf("%d saved questions, want 6", len(saved))
+		if len(saved) != 7 {
+			t.Fatalf("%d saved questions, want 7", len(saved))
 		}
 		for _, c := range []struct{ id, kind, status, headline string }{
 			{"tampines-food-orders", "answer", "ready", "Three restaurants that went offline make up most of the drop"},
 			{"woodlands-grocery-orders", "answer", "ready", "One shop makes up most of the drop"},
 			{"tampines-food-gmv", "clarify", "", ""},
 			{"competitor", "refuse", "", ""},
+			{"bedok-food-last-week", "answer", "ready", "Bedok is up 4.7% over the six complete days"},
 			{"bedok-food-yesterday", "answer", "late", "Yesterday is not complete yet"},
 			{"punggol-restaurants", "answer", "held", "We held this answer back"},
 		} {
@@ -194,7 +196,7 @@ func TestService(t *testing.T) {
 			if r.ID != c.id || string(r.Kind) != c.kind || (r.Answer == nil) != (c.status == "") || r.Answer != nil && (string(r.Answer.Status) != c.status || r.Answer.Headline.String() != c.headline) {
 				t.Errorf("%s: got %+v", c.id, r)
 			}
-			if c.status == "ready" && strings.Join(steps, " ") != "understood measured split" {
+			if c.status == "ready" && q.Plan.Kind == plan.Explain && strings.Join(steps, " ") != "understood measured split" {
 				t.Errorf("%s: steps %v", c.id, steps)
 			}
 			if (c.kind == "refuse") != (r.Reason != "" && len(r.Suggestions) == 2) {

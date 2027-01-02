@@ -43,7 +43,8 @@ func (a Answerer) Compare(ctx context.Context, p plan.Plan, id metrics.ID, of Of
 	case OfSellers:
 		f.Sellers, split, rows = sellers, metrics.BySeller, sellers
 	case OfNeighbours:
-		if f.Districts, _ = w.nextDoor(); len(f.Districts) == 0 {
+		// One with only some of the days is left out, because the finding cannot name the missing day.
+		if f.Districts, _, _ = w.nextDoor(); len(f.Districts) == 0 {
 			return nil, nil, ErrNothing
 		}
 		scope = names(f.Districts)

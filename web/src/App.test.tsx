@@ -183,6 +183,22 @@ const reason: Reason = {
   notes: [{ id: 7, title: 'No power at Prata Corner', from: 'Prata Corner', role: 'message to support', written: 'Wed 25 Nov 2026, 12:05', about: ['Prata Corner'], body: 'No electricity. We cannot cook. <b>Sorry</b>', quotes: ['We cannot cook.'], checks: ['It comes from the restaurant itself'] }],
   receipts: [receipt],
 }
+test('an answer names the day it leaves out, above the chart and in it', () => {
+  const day = (period: 'before' | 'after', day: string, n: string) => ({ period, day, value: figure(n) })
+  const html = show('/answers/a', {
+    answer: {
+      ...ready,
+      plan: { ...ready.plan, kind: 'lookup' },
+      marker: undefined,
+      days: [day('before', '2026-11-21', '4,107'), day('after', '2026-11-28', '3,870')],
+      receipts: ready.receipts.map((r) => ({ ...r, left_out: 'Sun 29 Nov 2026.' })),
+      left_out: { title: [date('Sun 29 Nov'), text(' is left out.')], text: [text('Data stops.')], days: ['2026-11-29'], counted: [date('23 to 28 Nov'), text(' against '), date('16 to 21 Nov')] },
+    },
+  })
+  for (const part of ['<b>Sun 29 Nov is left out.</b> Data stops.', '<td>Left out</td>', '>Sun</text>', '23 to 28 Nov</span>', 'Sun 29 Nov 2026.', 'All days counted are complete.']) expect(html).toContain(part)
+  expect(html).not.toContain('23 to 29 Nov</span>')
+})
+
 const showWhy = (path: string, change: Partial<Reason> = {}) =>
   render(`/answers/a/why${path}`, [
     [['answer', 'a'], { id: 'a', question: 'Why?', kind: 'answer', understood, answer: ready, why: true }],
@@ -337,8 +353,8 @@ test('a metric page shows its rules and its code', () => {
 const week = {
   week: { from: '2026-11-23', to: '2026-11-29' },
   districts: [
-    { name: 'Bedok', complete: false, data_until: '2026-11-29T18:00:00+08:00', moved: false, question: 'How did food orders change in Bedok last week?' },
-    { name: 'Tampines', complete: true, orders: 16210, before: 18420, change: '−12.0%', moved: true, question: 'Why did food orders drop in Tampines last week?' },
+    { name: 'Bedok', days: 6, counted: 'Mon 23 to Sat 28 Nov', left_out: 'Sun 29 Nov is left out', orders: 21060, before: 20116, change: '+4.7%', data_until: '2026-11-29T18:00:00+08:00', moved: false, question: 'How did food orders change in Bedok last week?' },
+    { name: 'Tampines', days: 7, orders: 16210, before: 18420, change: '−12.0%', moved: true, question: 'Why did food orders drop in Tampines last week?' },
   ],
 }
 const hours = (late: number) => Array.from({ length: 24 }, (_, h) => (h < late ? h * 10 : null))
@@ -355,9 +371,10 @@ test('the map page has every figure in a table, its labels and the question to a
   expect(html).toContain('href="/map"')
 })
 
-test('a late district has no figure on the map, for the week or the hour', () => {
+test('a late district names the missing day in the week, and has no figure in the hour', () => {
   const late = mapAt('?district=Bedok')
-  expect(late).toContain('Incomplete: data stops at 18:00 on Sun 29 Nov.')
+  for (const part of ['<b>21,060</b> completed food orders from Mon 23 to Sat 28 Nov, <b>+4.7%</b> against the same days the week before', '<b>Sun 29 Nov is left out.</b> Data stops at 18:00 that day.', 'Mon 23 to Sat 28 Nov. Sun 29 Nov is left out</span>'])
+    expect(late).toContain(part)
   const day = mapAt('?district=Bedok&show=day')
   expect(day).toContain('No data from 18:00.')
   expect(day).toContain('>190</td>') // Tampines at 19:00

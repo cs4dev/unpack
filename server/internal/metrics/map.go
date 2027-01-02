@@ -16,22 +16,25 @@ FROM completed_orders
 GROUP BY 1, 2, 3, 4;
 ALTER TABLE orders_by_hour ADD PRIMARY KEY (service, day, district, hour);`
 
-// DistrictWeek is a district's completed orders in a week. Without Complete, Orders means
-// nothing; without Compared, Before means nothing.
+// DistrictWeek is a district's completed orders on the first Days of a week, those whose data is
+// complete, and on the same days of the week before. Without Days, Orders means nothing; without
+// Compared, Before means nothing.
 type DistrictWeek struct {
 	Feed
-	Complete, Compared bool
-	Orders, Before     int64
+	Days           int
+	Compared       bool
+	Orders, Before int64
 }
 
 // Week counts every district's orders in the week that starts on monday, and in the week before.
 func Week(ctx context.Context, db Querier, service Service, monday time.Time) ([]DistrictWeek, error) {
-	rows, err := db.Query(ctx, `SELECT d.name, d.complete_until,
+	rows, err := db.Query(ctx, `SELECT d.name, d.complete_until, d.days,
   count(DISTINCT o.day) FILTER (WHERE o.day >= $2::date), coalesce(sum(o.orders) FILTER (WHERE o.day >= $2::date), 0),
   count(DISTINCT o.day) FILTER (WHERE o.day < $2::date), coalesce(sum(o.orders) FILTER (WHERE o.day < $2::date), 0)
-FROM districts d
+FROM (SELECT name, complete_until, least(7, greatest(0, (complete_until AT TIME ZONE 'Asia/Singapore')::date - $2::date)) AS days FROM districts) d
 LEFT JOIN orders_by_hour o ON o.district = d.name AND o.service = $1 AND o.day >= $2::date - 7 AND o.day < $2::date + 7
-GROUP BY d.name, d.complete_until
+  AND (o.day - $2::date + 7) % 7 < d.days
+GROUP BY d.name, d.complete_until, d.days
 ORDER BY d.name`, string(service), monday.Format(time.DateOnly))
 	if err != nil {
 		return nil, fmt.Errorf("read the week: %w", err)
@@ -39,9 +42,11 @@ ORDER BY d.name`, string(service), monday.Format(time.DateOnly))
 	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (DistrictWeek, error) {
 		var d DistrictWeek
 		var days, daysBefore int
-		err := r.Scan(&d.District, &d.CompleteUntil, &days, &d.Orders, &daysBefore, &d.Before)
-		d.Complete = days == 7 && !d.CompleteUntil.Before(monday.AddDate(0, 0, 7))
-		d.Compared = d.Complete && daysBefore == 7
+		err := r.Scan(&d.District, &d.CompleteUntil, &d.Days, &days, &d.Orders, &daysBefore, &d.Before)
+		if days != d.Days { // a day without any order is missing, not zero
+			d.Days = 0
+		}
+		d.Compared = d.Days > 0 && daysBefore == d.Days
 		return d, err
 	})
 	if err != nil {

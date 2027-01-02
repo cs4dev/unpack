@@ -66,10 +66,11 @@ func TestMap(t *testing.T) {
 				said += " " + l.String()
 			}
 			if d.Name == "Bedok" {
-				if d.Complete || d.Orders != nil || d.Before != nil || d.Change != "" || d.DataUntil.Format("15:04") != "18:00" || r.Answer.Status != "late" {
-					t.Errorf("late district: got %+v and a %s answer", d, r.Answer.Status)
+				if d.Days != 6 || d.Counted != "Mon 23 to Sat 28 Nov" || d.LeftOut != "Sun 29 Nov is left out" || d.DataUntil.Format("15:04") != "18:00" || r.Answer.LeftOut == nil {
+					t.Errorf("late district: got %+v and %+v", d, r.Answer.LeftOut)
 				}
-				continue
+			} else if d.Days != 7 || d.LeftOut != "" {
+				t.Errorf("complete district: got %+v", d)
 			}
 			if orders := fmt.Sprint(*d.Orders); r.Answer.Status != "ready" || !strings.Contains(strings.ReplaceAll(said, ",", ""), orders) || !strings.Contains(said, strings.TrimLeft(d.Change, "+−")) {
 				t.Errorf("%s: the map shows %s, %s; the answer says %q", d.Question, orders, d.Change, said)
@@ -104,7 +105,7 @@ func TestMap(t *testing.T) {
 		}
 		var empty struct{ Districts []inWeek }
 		get("/api/map?service=food&week=2026-10-26", &empty) // the small set has nothing here
-		if d := empty.Districts[0]; d.Complete || d.Orders != nil {
+		if d := empty.Districts[0]; d.Days != 0 || d.Orders != nil {
 			t.Errorf("no data: got %+v", d)
 		}
 	})
@@ -127,11 +128,19 @@ func TestMap(t *testing.T) {
 			t.Errorf("Punggol: %d orders without a store, want 243", n)
 		}
 		for _, when := range []string{"", "&day=2026-11-29"} {
-			if late := list("service=food&district=Bedok" + when); late.Complete || len(late.Stores) == 0 || late.Stores[0].Orders != nil || late.Stores[0].Before != nil {
+			late := list("service=food&district=Bedok" + when)
+			if when == "" { // the six complete days
+				if s := late.Stores[0]; !late.Complete || s.Orders == nil || s.Before == nil {
+					t.Errorf("late district: got %+v", s)
+				}
+			} else if late.Complete || len(late.Stores) == 0 || late.Stores[0].Orders != nil || late.Stores[0].Before != nil {
 				t.Errorf("late district%s: got %+v", when, late)
 			}
 			// The stores and the orders without one add up to the district.
-			for _, name := range []string{"Tampines", "Punggol", "Woodlands"} {
+			for _, name := range []string{"Tampines", "Punggol", "Woodlands", "Bedok"} {
+				if name == "Bedok" && when != "" {
+					continue // no figures that day
+				}
 				var onMap struct {
 					Districts []struct {
 						Name   string

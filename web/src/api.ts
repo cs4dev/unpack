@@ -111,6 +111,7 @@ export type Receipt = {
   filters: string
   dates: string
   data_up_to: string
+  left_out?: string
   complete: boolean
   rows: number
   sql: string
@@ -131,6 +132,8 @@ export type Answer = {
   checked?: Checked[]
   passed: string[] | null
   receipts: Receipt[]
+  // The days that are not counted because a district's data is late, and the dates that are.
+  left_out?: { title: Line; text: Line; days: string[]; counted: Line }
 }
 export type Result = {
   id: string
@@ -181,10 +184,13 @@ export type Reason = {
   receipts?: Receipt[]
 }
 
-// The map. A district whose data is incomplete has no orders, and an hour without data is null.
+// The map. Orders are for the complete days of the week: 7, or fewer when a district's data is late.
+// Without a complete day there are none. An hour without data is null.
 export type DistrictWeek = {
   name: string
-  complete: boolean
+  days: number
+  counted?: string
+  left_out?: string
   data_until?: string
   orders?: number
   before?: number
