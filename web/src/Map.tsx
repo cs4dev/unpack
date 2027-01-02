@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type CSSProperties, type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 import { Limit, Unavailable, useAsk, Working } from './Ask'
@@ -73,26 +73,11 @@ export function MapPage() {
     setParams({ service, show, district: selected, zoom: zoomed ? '1' : '0', ...next }, { replace: true })
   }
 
-  const places = useQuery({
-    queryKey: ['places', search.trim()],
-    queryFn: () => get<{ places: Place[] }>(`/places?q=${encodeURIComponent(search.trim())}`),
-    enabled: search.trim() !== '',
-    placeholderData: keepPreviousData,
-  })
-  const found = search.trim() ? (places.data?.places ?? []) : []
   const go = (p: Place) => {
     setStore(p.kind === 'district' ? null : { name: p.name, move: true })
-    choose({ district: p.district, ...(p.kind !== 'district' && { service: p.kind }) })
+    // A store is only on the street map, so go in to show it.
+    choose({ district: p.district, ...(p.kind !== 'district' && { service: p.kind, zoom: '1' }) })
   }
-  // A whole name, typed or picked from the list, is enough to go there.
-  const exact = found.find((p) => p.name.toLowerCase() === search.trim().toLowerCase())
-  const goTo = useRef(go)
-  useEffect(() => {
-    goTo.current = go
-  })
-  useEffect(() => {
-    if (exact) goTo.current(exact)
-  }, [exact?.kind, exact?.name])
   const pick = (name: string) => {
     setSearch(name)
     setStore(null)
@@ -159,42 +144,7 @@ export function MapPage() {
       <p className="text-muted">{zoomed && !flat ? 'Drag to move the map, and choose a store to see its orders.' : 'Drag to turn the map, and choose a district to ask about it.'}</p>
       <div ref={stage} tabIndex={-1} className={full ? 'fixed inset-0 z-50 flex flex-col overflow-auto overscroll-contain bg-white px-3 py-3 lg:px-5.5 lg:py-4' : ''}>
         <div className={`mb-3.5 flex shrink-0 flex-wrap items-end gap-x-4.5 gap-y-3 ${full ? 'max-lg:-order-2' : 'mt-4.5'}`}>
-          <form
-            className="relative basis-full lg:flex-1 lg:basis-0"
-            onSubmit={(e) => {
-              e.preventDefault()
-              const first = exact ?? (places.isPlaceholderData ? undefined : found[0])
-              if (first) {
-                setSearch(first.name)
-                go(first)
-              }
-            }}
-          >
-            <label htmlFor="place" className={fieldLabel}>
-              Find a district or store
-              <span role="status" className="ml-2 font-normal text-brand">
-                {search.trim() && places.isSuccess && !places.isPlaceholderData && !found.length && 'Nothing found'}
-                {places.isError && 'Search does not work right now'}
-              </span>
-            </label>
-            <input
-              id="place"
-              type="search"
-              list="places"
-              maxLength={100}
-              placeholder="Try Tampines or Prata Corner"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="h-11.5 w-full rounded-lg border border-[#bfbac3] bg-white px-3 placeholder:text-muted"
-            />
-            <datalist id="places">
-              {found.map((p) => (
-                <option key={p.kind + p.name} value={p.name}>
-                  {p.kind === 'district' ? 'District' : p.district}
-                </option>
-              ))}
-            </datalist>
-          </form>
+          <Search text={search} onText={setSearch} onGo={go} />
           <Segment legend="Service" value={service} options={[['food', 'Food'], ['groceries', 'Groceries']]} onChange={(v) => choose({ service: v })} />
           <Segment legend="Show" value={show} options={[['week', 'Last week’s change'], ['day', 'Replay Sunday']]} onChange={(v) => choose({ show: v })} />
         </div>
@@ -298,6 +248,104 @@ export function MapPage() {
       </div>
       <p className="mt-4.5 text-[13px] text-muted">This is a replay of sample data, not live orders.</p>
     </Layout>
+  )
+}
+
+// Lists what matches while typing. Choosing one, or Enter for the first, goes there.
+function Search({ text, onText, onGo }: { text: string; onText: (text: string) => void; onGo: (p: Place) => void }) {
+  const [open, setOpen] = useState(false)
+  const [at, setAt] = useState(-1) // the one marked with the arrow keys
+  const client = useQueryClient()
+  const wanted = text.trim()
+  const matching = {
+    queryKey: ['places', wanted],
+    queryFn: () => get<{ places: Place[] }>(`/places?q=${encodeURIComponent(wanted)}`),
+  }
+  const places = useQuery({ ...matching, enabled: wanted !== '', placeholderData: keepPreviousData })
+  const found = wanted ? (places.data?.places ?? []) : []
+  const listed = open && found.length > 0
+  const take = (p: Place) => {
+    onText(p.name)
+    setOpen(false)
+    setAt(-1)
+    onGo(p)
+  }
+  const enter = async () => {
+    const marked = listed ? found[at] : undefined
+    if (marked) return take(marked)
+    if (!wanted) return
+    // The list may still be for fewer letters, so wait for the right one. A failure shows above the field.
+    const list = (await client.fetchQuery(matching).catch(() => null))?.places ?? []
+    const first = list.find((p) => p.name.toLowerCase() === wanted.toLowerCase()) ?? list[0]
+    if (first) take(first)
+  }
+  const mark = (i: number) => {
+    setOpen(true)
+    setAt(i)
+    document.getElementById(`place-${i}`)?.scrollIntoView({ block: 'nearest' })
+  }
+  return (
+    <form
+      className="relative basis-full lg:flex-1 lg:basis-0"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void enter()
+      }}
+    >
+      <label htmlFor="place" className={fieldLabel}>
+        Find a district or store
+        <span role="status" className="ml-2 font-normal text-brand">
+          {wanted && places.isSuccess && !places.isPlaceholderData && !found.length && 'Nothing found'}
+          {places.isError && 'Search does not work right now'}
+        </span>
+      </label>
+      <input
+        id="place"
+        type="search"
+        role="combobox"
+        aria-expanded={listed}
+        aria-controls="places"
+        aria-autocomplete="list"
+        aria-activedescendant={listed && found[at] ? `place-${at}` : undefined}
+        autoComplete="off"
+        maxLength={100}
+        placeholder="Try Yishun or Prata Corner"
+        value={text}
+        onChange={(e) => {
+          onText(e.target.value)
+          setOpen(true)
+          setAt(-1)
+        }}
+        onBlur={() => setOpen(false)}
+        onKeyDown={(e) => {
+          if (!found.length) return
+          if (e.key === 'ArrowDown') mark((at + 1) % found.length)
+          else if (e.key === 'ArrowUp') mark(at <= 0 ? found.length - 1 : at - 1)
+          else if (e.key === 'Escape' && listed) {
+            setOpen(false)
+            e.stopPropagation() // closes the list, not full screen
+          } else return
+          e.preventDefault()
+        }}
+        className="h-11.5 w-full rounded-lg border border-[#bfbac3] bg-white px-3 placeholder:text-muted"
+      />
+      <ul id="places" role="listbox" aria-label="Districts and stores" hidden={!listed} className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-auto rounded-lg border border-line bg-white py-1 shadow-lg">
+        {found.map((p, i) => (
+          <li
+            key={p.kind + p.name}
+            id={`place-${i}`}
+            role="option"
+            aria-selected={i === at}
+            onMouseDown={(e) => e.preventDefault()} // keeps the field in use until the click
+            onClick={() => take(p)}
+            className="flex min-h-11 cursor-pointer items-center justify-between gap-3 px-3 hover:bg-brand-soft aria-selected:bg-brand-soft"
+          >
+            <span>{p.name}</span>
+            <span className="text-sm text-muted">{p.kind === 'district' ? 'District' : p.district}</span>
+          </li>
+        ))}
+      </ul>
+    </form>
   )
 }
 
